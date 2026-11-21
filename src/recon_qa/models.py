@@ -37,6 +37,7 @@ class AuditResult:
     gcp: dict[str, Any] | None = None
     mesh: dict[str, Any] | None = None
     texture: dict[str, Any] | None = None
+    partitions: dict[str, Any] | None = None
     files: list[dict[str, Any]] = field(default_factory=list)
     metadata: dict[str, Any] = field(default_factory=dict)
     point_counts: dict[str, Any] = field(default_factory=dict)

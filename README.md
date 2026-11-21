@@ -18,6 +18,7 @@
 - **检查点精度**：GCP / 检查点的 RMSE（更接近测绘验收口径）
 - **完整度**：参考点云在容差内被覆盖的比例、最大未覆盖距离
 - **密度与配准**：中位点间距、包围盒重叠，提前发现“点太稀/坐标系错位”
+- **分区统计与热力图**：按 XY/XZ/YZ 切网格，找出“全局达标、局部超限”
 - **网格**：三角面数、顶点数、封闭性、连通分量（可选）
 - **证据**：工具版本、运行命令、文件 SHA256、CRS、单位、点数
 - **报告**：单文件 HTML，可直接发给客户
@@ -80,7 +81,22 @@ recon-qa audit \
 | `--units` | 单位 `m/cm/mm` | `m` |
 | `--voxel-size` | 体素降采样（米），统一密度 | — |
 | `--min-points` | 最小点数 | `100` |
+| `--grid` | 分区网格数，`0` 关闭 | `4` |
+| `--heatmap-axis` | 热力图投影轴 `xy/xz/yz` | `xy` |
+| `--max-cell-rmse` | 最差格 RMSE 阈值（米） | 不启用 |
 | `--strict` | 需复核也返回失败 | 关 |
+
+**局部超限**：
+
+```bash
+recon-qa audit \
+  --result result.ply --reference reference.ply \
+  --max-rmse 0.05 --max-cell-rmse 0.05 \
+  --grid 4 --heatmap-axis xy \
+  --out report.html
+```
+
+全局 RMSE 达标但某一格超限时，会判“不合格”，并在报告里标出最差格。
 
 ## 检查点
 

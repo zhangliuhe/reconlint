@@ -54,6 +54,9 @@ recon-qa audit \
 | `--crs` / `--units` | 坐标系与单位 | 必填，避免单位错位 |
 | `--voxel-size` | 体素降采样 | 两侧密度差异大时用 |
 | `--mesh` | 可选网格 | 需要拓扑指标时传 |
+| `--grid` | 分区网格数 | 默认 4；`0` 关闭 |
+| `--heatmap-axis` | 热力图投影轴 | `xy` / `xz` / `yz` |
+| `--max-cell-rmse` | 最差格阈值 | 需要防“局部超限”时传 |
 | `--title` | 报告标题 | 写项目名，方便客户归档 |
 
 ## 4. 退出码与闸门
@@ -88,6 +91,20 @@ python scripts/qc_gate.py \
 ```
 
 它会在运行前清理旧 `metrics.json`，并校验结论一致性，**崩溃不会变成放行**。
+
+### 局部超限（分区统计）
+
+```bash
+recon-qa audit \
+  --result data/result.ply \
+  --reference data/reference.ply \
+  --grid 4 --heatmap-axis xy \
+  --max-rmse 0.05 --max-cell-rmse 0.05 \
+  --out out/report.html
+```
+
+报告会多出“分区统计”和“误差热力图”。全局 RMSE 达标但某一格超限时，
+结论会变成“不合格”，并标出最差格。`--grid 0` 可关闭。
 
 ## 5. Docker
 

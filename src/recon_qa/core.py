@@ -19,6 +19,7 @@ from .metrics.completeness import cloud_completeness
 from .metrics.distance import nearest_distances, nearest_neighbor_spacing
 from .metrics.mesh import mesh_stats
 from .models import AuditResult
+from .partition import partition_stats
 
 EPS = 1e-9
 
@@ -171,6 +172,9 @@ def run_audit(
     units: str = "m",
     voxel_size: float | None = None,
     min_points: int = 100,
+    grid: int = 4,
+    heatmap_axis: str = "xy",
+    max_cell_rmse: float | None = None,
 ) -> tuple[AuditResult, np.ndarray]:
     if not math.isfinite(tolerance) or tolerance <= 0:
         raise DataError("完整度容差必须是大于 0 的有限数")
@@ -184,6 +188,14 @@ def run_audit(
         raise DataError("voxel_size 必须是大于 0 的有限数")
     if min_points < 3:
         raise DataError("min_points 不能小于 3")
+    if grid < 0:
+        raise DataError("grid 不能为负数")
+    if grid == 1:
+        raise DataError("grid 不能为 1（请用 0 关闭，或 >=2 启用分区）")
+    if max_cell_rmse is not None and (
+        not math.isfinite(max_cell_rmse) or max_cell_rmse <= 0
+    ):
+        raise DataError("max_cell_rmse 必须是大于 0 的有限数")
 
     result_raw, result_info = load_points_with_info(result_path)
     reference_raw, reference_info = load_points_with_info(reference_path)
@@ -204,7 +216,10 @@ def run_audit(
         reference = voxel_downsample(reference, voxel_size)
 
     accuracy = cloud_accuracy(result, reference)
-    completeness = cloud_completeness(result, reference, tolerance)
+    gaps_reference = nearest_distances(reference, result)
+    completeness = cloud_completeness(
+        result, reference, tolerance, gaps=gaps_reference
+    )
     distances = nearest_distances(result, reference)
     overlap = bbox_overlap_ratio(result, reference)
     density = {
@@ -212,6 +227,18 @@ def run_audit(
         "reference": nearest_neighbor_spacing(reference),
         "overlap": overlap,
     }
+
+    partitions = None
+    if grid >= 2:
+        partitions = partition_stats(
+            result=result,
+            reference=reference,
+            distances_result=distances,
+            gaps_reference=gaps_reference,
+            tolerance=tolerance,
+            grid=grid,
+            axis=heatmap_axis,
+        )
 
     gcp = None
     if gcp_path:
@@ -235,6 +262,12 @@ def run_audit(
     }
 
     effective_rmse = max(accuracy["rmse"], gcp["rmse"]) if gcp else accuracy["rmse"]
+    if (
+        partitions
+        and max_cell_rmse is not None
+        and partitions["summary"]["max_cell_rmse"] is not None
+    ):
+        effective_rmse = max(effective_rmse, partitions["summary"]["max_cell_rmse"])
     verdict = decide_verdict(
         effective_rmse, completeness["completeness"], max_rmse, min_completeness
     )
@@ -259,6 +292,23 @@ def run_audit(
         )
     if mesh and not mesh.get("available"):
         warnings.append(f"已传入网格，但网格指标未启用：{mesh.get('reason', '未知原因')}")
+    if partitions:
+        worst = partitions["worst_rmse"]
+        if worst and worst["rmse"] > 2 * max_rmse + EPS:
+            warnings.append(
+                f"局部最差格 ({worst['ix']},{worst['iy']}) 的 RMSE "
+                f"{worst['rmse']:.4f} m 超过全局阈值 {max_rmse} m 的 2 倍，"
+                "全局指标可能掩盖了局部问题。"
+            )
+        if (
+            max_cell_rmse is not None
+            and partitions["summary"]["max_cell_rmse"] is not None
+            and partitions["summary"]["max_cell_rmse"] > max_cell_rmse + EPS
+        ):
+            warnings.append(
+                f"最差格 RMSE {partitions['summary']['max_cell_rmse']:.4f} m "
+                f"超过局部阈值 {max_cell_rmse} m。"
+            )
 
     notes = build_notes(
         rmse=accuracy["rmse"],
@@ -272,6 +322,11 @@ def run_audit(
             "检查点超限但点云 RMSE 可能正常，说明误差集中在控制点附近；"
             "优先复核控制点坐标、分布与空三平差。"
         )
+    if partitions and partitions["worst_rmse"] and partitions["worst_rmse"]["rmse"] > max_rmse + EPS:
+        notes.append(
+            "建议查看“分区统计”和“误差热力图”，优先处理最差格；"
+            "局部超限通常指向航线断裂、弱纹理区或控制点分布不均。"
+        )
 
     metadata = {
         "tool": "recon-qa",
@@ -282,6 +337,9 @@ def run_audit(
         "units": units,
         "voxel_size": voxel_size,
         "min_points": min_points,
+        "grid": grid,
+        "heatmap_axis": heatmap_axis,
+        "max_cell_rmse": max_cell_rmse,
     }
 
     audit = AuditResult(
@@ -294,6 +352,7 @@ def run_audit(
         density=density,
         gcp=gcp,
         mesh=mesh,
+        partitions=partitions,
         files=fingerprints,
         metadata=metadata,
         point_counts={

@@ -61,6 +61,9 @@ def main() -> None:
 @click.option("--units", default="m", show_default=True, help="单位（m / cm / mm）")
 @click.option("--voxel-size", default=None, type=float, help="体素降采样边长（米），用于统一密度")
 @click.option("--min-points", default=100, show_default=True, type=int, help="最小点数，低于则拒绝")
+@click.option("--grid", default=4, show_default=True, type=int, help="分区网格数（0 关闭，>=2 启用）")
+@click.option("--heatmap-axis", default="xy", show_default=True, type=click.Choice(["xy", "xz", "yz"]), help="热力图投影轴")
+@click.option("--max-cell-rmse", default=None, type=float, help="最差格 RMSE 阈值（米），用于发现局部超限")
 @click.option("--strict", is_flag=True, help="严格模式：需复核也返回失败")
 @click.option("--out", default="report.html", show_default=True, help="HTML 报告路径")
 @click.option("--json-out", default=None, help="指标 JSON 路径，默认与报告同目录")
@@ -77,6 +80,9 @@ def audit(
     units: str,
     voxel_size: float | None,
     min_points: int,
+    grid: int,
+    heatmap_axis: str,
+    max_cell_rmse: float | None,
     strict: bool,
     out: str,
     json_out: str | None,
@@ -91,6 +97,12 @@ def audit(
             _die("--max-rmse 必须是大于 0 的有限数", EXIT_USAGE)
         if voxel_size is not None and (not math.isfinite(voxel_size) or voxel_size <= 0):
             _die("--voxel-size 必须是大于 0 的有限数", EXIT_USAGE)
+        if grid < 0 or grid == 1:
+            _die("--grid 必须为 0（关闭）或 >=2", EXIT_USAGE)
+        if max_cell_rmse is not None and (
+            not math.isfinite(max_cell_rmse) or max_cell_rmse <= 0
+        ):
+            _die("--max-cell-rmse 必须是大于 0 的有限数", EXIT_USAGE)
 
         out_path = Path(out)
         json_path = Path(json_out) if json_out else out_path.with_name("metrics.json")
@@ -109,6 +121,9 @@ def audit(
             units=units,
             voxel_size=voxel_size,
             min_points=min_points,
+            grid=grid,
+            heatmap_axis=heatmap_axis,
+            max_cell_rmse=max_cell_rmse,
         )
 
         render_report(
@@ -135,6 +150,14 @@ def audit(
         )
         if audit_result.gcp:
             click.echo(f"检查点 RMSE：{audit_result.gcp['rmse']:.4f} m")
+        if audit_result.partitions:
+            summary = audit_result.partitions["summary"]
+            if summary.get("max_cell_rmse") is not None:
+                click.echo(f"最差格 RMSE：{summary['max_cell_rmse']:.4f} m")
+            if summary.get("min_cell_completeness") is not None:
+                click.echo(
+                    f"最差格完整度：{summary['min_cell_completeness'] * 100:.2f}%"
+                )
         if audit_result.warnings:
             click.echo(f"警告：{len(audit_result.warnings)} 条（见报告）")
         click.echo(f"报告：{out_path}")

@@ -31,6 +31,7 @@
   .pass { color: #15803d; font-weight: 600; }
   .fail { color: #b91c1c; font-weight: 600; }
   h2 { font-size: 17px; margin-top: 30px; border-left: 4px solid #3b82f6; padding-left: 10px; }
+  h3 { font-size: 14px; margin: 18px 0 6px; color: #374151; }
   .chart { border: 1px solid #e5e7eb; border-radius: 8px; padding: 12px; margin: 12px 0; }
   .hint { color: #6b7280; font-size: 12px; margin-top: -4px; }
   .notes { background: #f9fafb; border-left: 4px solid #3b82f6; padding: 12px 16px; font-size: 14px; }
@@ -105,6 +106,71 @@
     直方图为“结果点 → 参考点”的最近邻距离，用于衡量精度；
     完整度是反方向“参考点 → 结果点”。两者不能互相替代。
   </div>
+
+  {% if audit.partitions %}
+  <h2>分区统计</h2>
+  <div class="hint">
+    按 {{ audit.partitions.axis|upper }} 平面划分
+    {{ audit.partitions.grid }}×{{ audit.partitions.grid }} 网格；
+    只统计点数 ≥ {{ audit.partitions.min_cell_points }} 的格子。
+    全局 RMSE 达标，不代表每个格子都达标。
+  </div>
+
+  {% if top_rmse %}
+  <h3>最差格子（按 RMSE）</h3>
+  <table>
+    <thead>
+      <tr><th>格子 (x,y)</th><th>结果点数</th><th>参考点数</th><th>RMSE</th><th>P95</th><th>完整度</th></tr>
+    </thead>
+    <tbody>
+      {% for c in top_rmse %}
+      <tr>
+        <td>({{ c.ix }}, {{ c.iy }})</td>
+        <td class="num">{{ c.result_points }}</td>
+        <td class="num">{{ c.reference_points }}</td>
+        <td class="num">{{ "%.4f"|format(c.rmse) }} m</td>
+        <td class="num">{{ "%.4f"|format(c.p95) }} m</td>
+        <td class="num">{% if c.completeness is not none %}{{ "%.1f"|format(c.completeness * 100) }}%{% else %}—{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+
+  {% if top_completeness %}
+  <h3>最差格子（按完整度）</h3>
+  <table>
+    <thead>
+      <tr><th>格子 (x,y)</th><th>参考点数</th><th>完整度</th><th>RMSE</th><th>最大未覆盖距离</th></tr>
+    </thead>
+    <tbody>
+      {% for c in top_completeness %}
+      <tr>
+        <td>({{ c.ix }}, {{ c.iy }})</td>
+        <td class="num">{{ c.reference_points }}</td>
+        <td class="num">{{ "%.1f"|format(c.completeness * 100) }}%</td>
+        <td class="num">{% if c.rmse is not none %}{{ "%.4f"|format(c.rmse) }} m{% else %}—{% endif %}</td>
+        <td class="num">{% if c.max_gap is not none %}{{ "%.4f"|format(c.max_gap) }} m{% else %}—{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+
+  <h2>误差热力图</h2>
+  {% if heatmaps.rmse %}
+  <h3>RMSE（越红越差）</h3>
+  <div class="chart">{{ heatmaps.rmse | safe }}</div>
+  {% endif %}
+  {% if heatmaps.completeness %}
+  <h3>完整度（越红越差）</h3>
+  <div class="chart">{{ heatmaps.completeness | safe }}</div>
+  {% endif %}
+  <div class="hint">
+    热力图用于发现“全局达标、局部超限”的情况。
+    悬停格子可查看具体数值；空格表示该格点数不足。
+  </div>
+  {% endif %}
 
   <h2>数据与密度</h2>
   <table>

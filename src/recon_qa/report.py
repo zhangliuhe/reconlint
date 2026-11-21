@@ -7,6 +7,7 @@ from pathlib import Path
 import numpy as np
 from jinja2 import Environment, FileSystemLoader
 
+from .heatmap import heatmap_svg
 from .models import AuditResult
 
 _TEMPLATE_DIR = Path(__file__).parent / "templates"
@@ -72,6 +73,19 @@ def histogram_svg(
     return "".join(parts)
 
 
+def _top_cells(partitions: dict, metric: str, n: int = 5) -> list[dict]:
+    count_key = "result_points" if metric == "rmse" else "reference_points"
+    min_points = int(partitions.get("min_cell_points", 10))
+    cells = [
+        c
+        for c in partitions.get("cells", [])
+        if c.get(metric) is not None and c.get(count_key, 0) >= min_points
+    ]
+    # rmse 越大越差；completeness 越小越差
+    reverse = metric == "rmse"
+    return sorted(cells, key=lambda c: c[metric], reverse=reverse)[:n]
+
+
 def render_report(
     *,
     audit: AuditResult,
@@ -81,11 +95,28 @@ def render_report(
 ) -> Path:
     env = Environment(loader=FileSystemLoader(str(_TEMPLATE_DIR)), autoescape=True)
     template = env.get_template("report.html.j2")
+
+    heatmaps: dict[str, str] = {}
+    top_rmse: list[dict] = []
+    top_completeness: list[dict] = []
+    if audit.partitions:
+        heatmaps["rmse"] = heatmap_svg(
+            audit.partitions, metric="rmse", threshold=audit.max_rmse
+        )
+        heatmaps["completeness"] = heatmap_svg(
+            audit.partitions, metric="completeness"
+        )
+        top_rmse = _top_cells(audit.partitions, "rmse")
+        top_completeness = _top_cells(audit.partitions, "completeness")
+
     html = template.render(
         title=title,
         audit=audit,
         metrics=audit.metrics,
         histogram=histogram,
+        heatmaps=heatmaps,
+        top_rmse=top_rmse,
+        top_completeness=top_completeness,
     )
     out = Path(out_path)
     out.parent.mkdir(parents=True, exist_ok=True)
