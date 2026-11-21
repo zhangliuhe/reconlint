@@ -1,0 +1,57 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "recon-qa"
+version = "0.1.0"
+description = "无人机三维重建质量审计 CLI：把“看起来还行”变成“可测量的合格”"
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+authors = [{ name = "ReconQA" }]
+keywords = [
+  "photogrammetry",
+  "drone",
+  "3d-reconstruction",
+  "quality-assurance",
+  "point-cloud",
+]
+dependencies = [
+  "numpy>=1.24",
+  "scipy>=1.10",
+  "click>=8.1",
+  "jinja2>=3.1",
+]
+
+[project.optional-dependencies]
+mesh = ["trimesh>=4.0", "open3d>=0.17"]
+image = ["pillow>=10.0"]
+full = [
+  "trimesh>=4.0",
+  "open3d>=0.17",
+  "pillow>=10.0",
+  "matplotlib>=3.8",
+]
+dev = [
+  "pytest>=8.0",
+  "pytest-cov>=5.0",
+  "ruff>=0.6",
+]
+
+[project.scripts]
+recon-qa = "recon_qa.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/yourname/recon-qa"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/recon_qa"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"

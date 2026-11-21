@@ -1,0 +1,39 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# 本地数据：绝不提交客户数据
+data/
+datasets/
+uploads/
+outputs/
+demo_out/
+*.ply
+*.las
+*.laz
+*.e57
+*.tif
+*.tiff
+*.obj
+*.glb
+*.osgb
+
+# 报告
+report.html
+metrics.json
+gcp_report.json
+
+# 系统
+.DS_Store
+.idea/
+.vscode/
