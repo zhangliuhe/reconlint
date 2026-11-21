@@ -110,7 +110,8 @@ def _load_ply(p: Path) -> np.ndarray:
                 if parts[1] == "list":
                     current["props"].append(("list", parts[2], parts[3], parts[4]))
                 else:
-                    current["props"].append(("scalar", parts[1], parts[2]))
+                    # 存成 (kind, name, type)，name 在前，便于后面统一取用
+                    current["props"].append(("scalar", parts[2], parts[1]))
 
         vertex = next((e for e in elements if e["name"] == "vertex"), None)
         if vertex is None:
@@ -159,5 +160,6 @@ def save_points(path: str | Path, points: np.ndarray) -> None:
         f.write(f"element vertex {len(points)}\n")
         f.write("property float x\nproperty float y\nproperty float z\n")
         f.write("end_header\n")
-        for x, y, z in points[:, :3]:
-            f.write(f"{x:.6f} {y:.6f} {z:.6f}\n")
+        f.writelines(
+            f"{x:.6f} {y:.6f} {z:.6f}\n" for x, y, z in points[:, :3]
+        )

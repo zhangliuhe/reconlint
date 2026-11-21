@@ -52,8 +52,9 @@ def test_gcp_command(tmp_path):
 
 
 def test_demo_command(tmp_path):
+    out = tmp_path / "demo"
     runner = CliRunner()
-    with runner.isolated_filesystem(temp_dir=tmp_path):
-        res = runner.invoke(main, ["demo", "--out-dir", "demo"])
-        assert res.exit_code == 0, res.output
-        assert (tmp_path / "demo" / "report.html").exists()
+    res = runner.invoke(main, ["demo", "--out-dir", str(out)])
+    assert res.exit_code == 0, res.output
+    assert (out / "report.html").exists()
+    assert (out / "metrics.json").exists()

@@ -22,11 +22,11 @@ def mesh_stats(path: str | Path) -> dict:
     components = mesh.split(only_watertight=False)
     return {
         "available": True,
-        "vertices": int(len(mesh.vertices)),
-        "faces": int(len(mesh.faces)),
+        "vertices": len(mesh.vertices),
+        "faces": len(mesh.faces),
         "watertight": bool(mesh.is_watertight),
         "euler_number": int(mesh.euler_number),
-        "components": int(len(components)),
+        "components": len(components),
         "area": float(mesh.area),
         "volume": float(mesh.volume) if mesh.is_watertight else None,
         "bounds": mesh.bounds.tolist(),

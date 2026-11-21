@@ -6,7 +6,7 @@ from datetime import datetime
 from pathlib import Path
 
 import numpy as np
-from jinja2 import Environment, FileSystemLoader, select_autoescape
+from jinja2 import Environment, FileSystemLoader
 
 _TEMPLATE_DIR = Path(__file__).parent / "templates"
 
@@ -20,8 +20,10 @@ def histogram_svg(values: np.ndarray, bins: int = 20, width: int = 560, height: 
     max_count = max(int(counts.max()), 1)
     bar_width = width / bins
     parts = [
-        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {height}" '
-        f'width="100%" height="{height}" role="img" aria-label="距离分布直方图">',
+        (
+            f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {height}" '
+            f'width="100%" height="{height}" role="img" aria-label="距离分布直方图">'
+        ),
         f'<rect x="0" y="0" width="{width}" height="{height}" fill="#fafafa"/>',
     ]
     for i, count in enumerate(counts):
@@ -58,7 +60,7 @@ def render_report(
 ) -> Path:
     env = Environment(
         loader=FileSystemLoader(str(_TEMPLATE_DIR)),
-        autoescape=select_autoescape(["html", "xml"]),
+        autoescape=True,
     )
     template = env.get_template("report.html.j2")
     html = template.render(

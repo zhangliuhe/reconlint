@@ -6,7 +6,8 @@
 git clone <your-repo>
 cd recon-qa
 uv venv
-uv pip install -e ".[dev]"
+# 显式指定 .venv：如果当前激活了 conda 环境，uv 可能装错地方
+uv pip install --python .venv/bin/python -e ".[dev]"
 ```
 
 没有 uv 时：

@@ -24,7 +24,9 @@
 
 ```bash
 # 1. 安装（核心依赖很轻）
-pip install -e ".[dev]"
+uv venv
+uv pip install --python .venv/bin/python -e ".[dev]"
+source .venv/bin/activate
 
 # 2. 生成演示数据并跑通
 recon-qa demo --out-dir demo_out

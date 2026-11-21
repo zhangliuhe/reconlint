@@ -2,7 +2,7 @@
 
 setup:
 	uv venv
-	uv pip install -e ".[dev]"
+	uv pip install --python .venv/bin/python -e ".[dev]"
 
 test:
 	.venv/bin/pytest

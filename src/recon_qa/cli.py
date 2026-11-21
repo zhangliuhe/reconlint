@@ -105,7 +105,7 @@ def demo(out_dir: str) -> None:
     reference = rng.uniform(0, 20, size=(4000, 3))
     result = reference + rng.normal(0, 0.01, size=reference.shape)
     # 删掉一部分点，模拟弱纹理/遮挡导致的空洞
-    keep = rng.random(len(result)) > 0.06
+    keep = rng.random(len(result)) > 0.02
     result = result[keep]
 
     out = Path(out_dir)
