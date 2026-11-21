@@ -1,0 +1,9 @@
+# recon-qa 依赖清单（核心）
+#
+# 说明：pyproject.toml 是唯一事实来源，本文件只用于快速安装。
+# 完整依赖：pip install -r requirements-full.txt
+
+numpy>=1.24
+scipy>=1.10
+click>=8.1
+jinja2>=3.1
