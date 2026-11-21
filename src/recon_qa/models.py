@@ -1,9 +1,11 @@
-"""数据模型：让报告和闸门都消费同一份结构化结果。"""
+"""数据模型：让报告、JSON 和闸门消费同一份结构化结果。"""
 
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass, field
 from typing import Any
+
+EPS = 1e-9
 
 
 @dataclass
@@ -26,12 +28,19 @@ class AuditResult:
     """一次审计的完整结果。"""
 
     verdict: str
+    max_rmse: float
+    min_completeness: float
     tolerance: float
     accuracy: dict[str, Any]
     completeness: dict[str, Any]
+    density: dict[str, Any]
+    gcp: dict[str, Any] | None = None
     mesh: dict[str, Any] | None = None
     texture: dict[str, Any] | None = None
-    files: dict[str, str] = field(default_factory=dict)
+    files: list[dict[str, Any]] = field(default_factory=list)
+    metadata: dict[str, Any] = field(default_factory=dict)
+    point_counts: dict[str, Any] = field(default_factory=dict)
+    warnings: list[str] = field(default_factory=list)
     notes: list[str] = field(default_factory=list)
 
     def to_dict(self) -> dict[str, Any]:
@@ -45,8 +54,8 @@ class AuditResult:
                 name="点云 RMSE",
                 value=round(self.accuracy["rmse"], 4),
                 unit="m",
-                threshold=self.tolerance,
-                passed=self.accuracy["rmse"] <= self.tolerance,
+                threshold=self.max_rmse,
+                passed=self.accuracy["rmse"] <= self.max_rmse + EPS,
             ),
             Metric(
                 name="点云 MAE",
@@ -59,18 +68,33 @@ class AuditResult:
                 unit="m",
             ),
             Metric(
+                name="最大偏差",
+                value=round(self.accuracy["max"], 4),
+                unit="m",
+            ),
+            Metric(
                 name="完整度",
                 value=round(self.completeness["completeness"] * 100, 2),
                 unit="%",
-                threshold=95.0,
-                passed=self.completeness["completeness"] >= 0.95,
+                threshold=round(self.min_completeness * 100, 2),
+                passed=self.completeness["completeness"] >= self.min_completeness - EPS,
             ),
             Metric(
-                name="最大空洞",
+                name="最大未覆盖距离",
                 value=round(self.completeness["max_gap"], 4),
                 unit="m",
             ),
         ]
+        if self.gcp:
+            rows.append(
+                Metric(
+                    name="检查点 RMSE",
+                    value=round(self.gcp["rmse"], 4),
+                    unit="m",
+                    threshold=self.max_rmse,
+                    passed=self.gcp["rmse"] <= self.max_rmse + EPS,
+                )
+            )
         if self.mesh and self.mesh.get("available"):
             rows.extend(
                 [

@@ -25,12 +25,13 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-mesh = ["trimesh>=4.0", "open3d>=0.17"]
+mesh = ["trimesh>=4.0"]
 image = ["pillow>=10.0"]
+las = ["laspy>=2.4"]
 full = [
   "trimesh>=4.0",
-  "open3d>=0.17",
   "pillow>=10.0",
+  "laspy>=2.4",
   "matplotlib>=3.8",
 ]
 dev = [

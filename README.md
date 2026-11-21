@@ -2,7 +2,6 @@
 
 **无人机三维重建质量审计 CLI：把“看起来还行”变成“可测量的合格”。**
 
-[![CI](https://github.com/yourname/recon-qa/actions/workflows/ci.yml/badge.svg)](https://github.com/yourname/recon-qa/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/python-3.10%2B-blue)
 ![License](https://img.shields.io/badge/license-MIT-green)
 
@@ -10,14 +9,17 @@
 
 ## 它解决什么问题
 
-三维重建（SfM / MVS / 3DGS）的结果，验收常常靠肉眼：
+三维重建（SfM / MVS / LiDAR / 3DGS）的验收常常靠肉眼：
 “看着还行”“这块有点糊”“应该没问题”。
 
 `recon-qa` 把这件事变成可复现的数字：
 
 - **精度**：结果点云到参考点云的 RMSE / MAE / P95 / 最大偏差
-- **完整度**：参考点云在容差内被覆盖的比例、最大空洞
+- **检查点精度**：GCP / 检查点的 RMSE（更接近测绘验收口径）
+- **完整度**：参考点云在容差内被覆盖的比例、最大未覆盖距离
+- **密度与配准**：中位点间距、包围盒重叠，提前发现“点太稀/坐标系错位”
 - **网格**：三角面数、顶点数、封闭性、连通分量（可选）
+- **证据**：工具版本、运行命令、文件 SHA256、CRS、单位、点数
 - **报告**：单文件 HTML，可直接发给客户
 
 ## 快速开始
@@ -30,36 +32,60 @@ source .venv/bin/activate
 
 # 2. 生成演示数据并跑通
 recon-qa demo --out-dir demo_out
-
-# 3. 打开报告
 open demo_out/report.html
-```
 
-真实数据：
-
-```bash
+# 3. 真实数据
 recon-qa audit \
   --result  result.ply \
   --reference reference.ply \
   --tol 0.05 \
-  --out report.html \
-  --json-out metrics.json
+  --gcp checkpoints.csv \
+  --crs EPSG:32650 \
+  --out report.html
 ```
 
 输出：
 
 ```
 结论：合格
-RMSE：0.0102 m（容差 0.05 m）
-完整度：99.87%
+点云 RMSE：0.0174 m（阈值 0.05 m）
+完整度：97.97%（下限 95.0%）
+检查点 RMSE：0.0210 m
 报告：report.html
 指标：metrics.json
 ```
 
-## 检查点精度
+## 退出码契约
+
+| 退出码 | 含义 | CI 建议 |
+|---|---|---|
+| `0` | 合格 | 放行 |
+| `1` | 不合格 | 阻断 |
+| `2` | 参数/用法错误 | 修配置 |
+| `3` | 需复核 | 人工确认，或加 `--strict` 当失败 |
+| `4` | 执行错误（数据/IO/依赖） | 先修环境或数据，**绝不放行** |
+
+> 关键：**崩溃 ≠ 不合格，更 ≠ 通过。** `recon-qa-delivery/scripts/qc_gate.py` 按这个契约做闸门。
+
+## 常用参数
+
+| 参数 | 含义 | 默认 |
+|---|---|---|
+| `--tol` | 完整度容差（米） | `0.05` |
+| `--max-rmse` | 精度阈值（米） | 等于 `--tol` |
+| `--min-completeness` | 完整度下限（0-1） | `0.95` |
+| `--gcp` | 检查点 CSV：`mx,my,mz,rx,ry,rz` | — |
+| `--mesh` | 网格文件（需 `[mesh]`） | — |
+| `--crs` | 坐标系，如 `EPSG:32650` | `未指定` |
+| `--units` | 单位 `m/cm/mm` | `m` |
+| `--voxel-size` | 体素降采样（米），统一密度 | — |
+| `--min-points` | 最小点数 | `100` |
+| `--strict` | 需复核也返回失败 | 关 |
+
+## 检查点
 
 ```bash
-# CSV 六列：mx,my,mz,rx,ry,rz
+# 支持表头、逗号/分号/空白分隔；含 NaN 会报错并给出行号
 recon-qa gcp --pairs checkpoints.csv --out gcp.json
 ```
 
@@ -67,13 +93,17 @@ recon-qa gcp --pairs checkpoints.csv --out gcp.json
 
 | 需求 | 命令 | 体积 |
 |---|---|---|
-| 只要点云指标 | `pip install recon-qa` | 小 |
-| 加网格指标 | `pip install "recon-qa[mesh]"` | 中（含 Open3D） |
-| 加影像清晰度 | `pip install "recon-qa[image]"` | 小 |
-| 全量 | `pip install "recon-qa[full]"` | 大 |
-| 用 Docker | `docker build -t recon-qa .` | 大 |
+| 点云指标 | `pip install -e .` | 小 |
+| 网格指标 | `pip install -e ".[mesh]"` | 中 |
+| 影像清晰度 | `pip install -e ".[image]"` | 小 |
+| LAS/LAZ | `pip install -e ".[las]"` | 小 |
+| 全量 | `pip install -e ".[full]"` | 大 |
+| Docker | `docker build -t recon-qa .` | 大 |
 
-**设计原则**：核心路径不依赖重型库；重依赖按需安装。
+**核心路径只依赖 numpy / scipy / click / jinja2。**
+`trimesh / Pillow / laspy` 都是可选 extra。
+
+> 尚未发布到 PyPI。请不要执行 `pip install recon-qa`——PyPI 上同名包不是本项目。
 
 ## Docker
 
@@ -86,14 +116,15 @@ docker run --rm -v "$PWD:/data" recon-qa audit \
   --out /data/report.html
 ```
 
-镜像内已包含 `[mesh,image]`，适合“客户环境不可控 / 需要可复现”的场景。
-GPU 不需要：QA 指标在 CPU 上就能跑。
+镜像内包含 `[mesh,image,las]`，适合“客户环境不可控 / 需要可复现”的场景。
+QA 指标不需要 GPU。
 
 ## 支持格式
 
-- 点云：`.ply`（ascii / binary）、`.csv`、`.txt`、`.xyz`、`.npy`
+- 点云：`.ply`（ascii / binary）、`.csv`、`.txt`、`.xyz`、`.pts`、`.npy`
+- 激光点云：`.las` / `.laz`（需 `[las]`）
 - 网格：`.ply` / `.obj` / `.glb` / `.stl`（需 `[mesh]`）
-- 影像：`.jpg` / `.png` / `.tif`（需 `[image]`）
+- 影像：`.jpg` / `.png` / `.tif`（`recon-qa texture`，需 `[image]`）
 
 ## 命令一览
 
@@ -101,6 +132,7 @@ GPU 不需要：QA 指标在 CPU 上就能跑。
 |---|---|
 | `recon-qa audit` | 完整审计，出 HTML + JSON |
 | `recon-qa gcp` | 检查点 RMSE |
+| `recon-qa texture` | 纹理清晰度 |
 | `recon-qa demo` | 合成数据自检 |
 | `recon-qa --help` | 查看全部参数 |
 
@@ -111,6 +143,7 @@ GPU 不需要：QA 指标在 CPU 上就能跑。
 - 距离单位默认**米**，与点云坐标系一致。
 - 完整度方向：**参考点 → 结果点**，衡量“真值被覆盖了多少”。
 - 精度方向：**结果点 → 参考点**，衡量“结果偏离真值多少”。
+- 两者不能互相替代；点云精度（C2C）与检查点精度（GCP）也不能互相替代。
 
 ## 开发
 

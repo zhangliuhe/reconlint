@@ -4,25 +4,28 @@ import numpy as np
 from click.testing import CliRunner
 
 from recon_qa.cli import main
-from recon_qa.io import save_points
+from recon_qa.io import load_points_with_info, save_points
 
 
-def _make_pair(tmp_path):
+def _make_pair(tmp_path, count=500, shift=0.005):
     rng = np.random.default_rng(0)
-    reference = rng.uniform(0, 10, size=(500, 3))
-    result = reference + rng.normal(0, 0.005, size=reference.shape)
+    reference = rng.uniform(0, 10, size=(count, 3))
+    # 只沿 z 轴偏移，保证最近邻距离恰好等于 shift
+    result = reference + np.array([0.0, 0.0, shift])
     save_points(tmp_path / "reference.ply", reference)
     save_points(tmp_path / "result.ply", result)
     return tmp_path / "result.ply", tmp_path / "reference.ply"
+
+
+def _invoke(args):
+    return CliRunner().invoke(main, args)
 
 
 def test_audit_generates_report_and_json(tmp_path):
     result, reference = _make_pair(tmp_path)
     out = tmp_path / "report.html"
     json_out = tmp_path / "metrics.json"
-    runner = CliRunner()
-    res = runner.invoke(
-        main,
+    res = _invoke(
         [
             "audit",
             "--result", str(result),
@@ -30,31 +33,175 @@ def test_audit_generates_report_and_json(tmp_path):
             "--tol", "0.05",
             "--out", str(out),
             "--json-out", str(json_out),
-        ],
+        ]
     )
     assert res.exit_code == 0, res.output
     assert out.exists()
     data = json.loads(json_out.read_text(encoding="utf-8"))
     assert data["verdict"] == "合格"
     assert data["accuracy"]["rmse"] < 0.05
+    assert data["metadata"]["version"]
+    assert data["files"][0]["sha256"]
 
 
-def test_gcp_command(tmp_path):
+def test_audit_fail_exit_code(tmp_path):
+    result, reference = _make_pair(tmp_path, shift=1.0)
+    res = _invoke(
+        [
+            "audit",
+            "--result", str(result),
+            "--reference", str(reference),
+            "--tol", "0.05",
+            "--out", str(tmp_path / "r.html"),
+        ]
+    )
+    assert res.exit_code == 1, res.output
+    assert "不合格" in res.output
+
+
+def test_audit_review_exit_code(tmp_path):
+    result, reference = _make_pair(tmp_path, shift=0.07)
+    res = _invoke(
+        [
+            "audit",
+            "--result", str(result),
+            "--reference", str(reference),
+            "--tol", "0.5",
+            "--max-rmse", "0.05",
+            "--out", str(tmp_path / "r.html"),
+        ]
+    )
+    assert res.exit_code == 3, res.output
+    assert "需复核" in res.output
+
+
+def test_audit_strict_turns_review_into_fail(tmp_path):
+    result, reference = _make_pair(tmp_path, shift=0.07)
+    res = _invoke(
+        [
+            "audit",
+            "--result", str(result),
+            "--reference", str(reference),
+            "--tol", "0.5",
+            "--max-rmse", "0.05",
+            "--strict",
+            "--out", str(tmp_path / "r.html"),
+        ]
+    )
+    assert res.exit_code == 1, res.output
+
+
+def test_boundary_equal_is_pass(tmp_path):
+    result, reference = _make_pair(tmp_path, shift=0.05)
+    res = _invoke(
+        [
+            "audit",
+            "--result", str(result),
+            "--reference", str(reference),
+            "--tol", "0.05",
+            "--out", str(tmp_path / "r.html"),
+        ]
+    )
+    assert res.exit_code == 0, res.output
+    data = json.loads((tmp_path / "metrics.json").read_text(encoding="utf-8"))
+    assert data["verdict"] == "合格"
+
+
+def test_empty_cloud_is_execution_error(tmp_path):
+    empty = tmp_path / "empty.ply"
+    empty.write_text(
+        "ply\nformat ascii 1.0\nelement vertex 0\n"
+        "property float x\nproperty float y\nproperty float z\nend_header\n",
+        encoding="utf-8",
+    )
+    res = _invoke(
+        [
+            "audit",
+            "--result", str(empty),
+            "--reference", str(empty),
+            "--out", str(tmp_path / "r.html"),
+        ]
+    )
+    assert res.exit_code == 4, res.output
+    assert "错误" in res.output
+
+
+def test_min_points_rejected(tmp_path):
+    result, reference = _make_pair(tmp_path, count=5)
+    res = _invoke(
+        [
+            "audit",
+            "--result", str(result),
+            "--reference", str(reference),
+            "--min-points", "100",
+            "--out", str(tmp_path / "r.html"),
+        ]
+    )
+    assert res.exit_code == 4, res.output
+    assert "最小点数" in res.output
+
+
+def test_nan_rows_are_dropped_and_reported(tmp_path):
+    points = np.random.default_rng(0).uniform(0, 10, size=(200, 3))
+    points[0] = np.nan
+    p = tmp_path / "nan.ply"
+    save_points(p, points)
+    loaded, info = load_points_with_info(p)
+    assert loaded.shape[0] == 199
+    assert info["dropped_rows"] == 1
+
+
+def test_gcp_with_header(tmp_path):
     pairs = tmp_path / "pairs.csv"
-    pairs.write_text("0,0,0,0,0,0\n1,0,0,1,0,0.1\n", encoding="utf-8")
+    pairs.write_text(
+        "mx,my,mz,rx,ry,rz\n0,0,0,0,0,0\n1,0,0,1,0,0.1\n",
+        encoding="utf-8",
+    )
     out = tmp_path / "gcp.json"
-    runner = CliRunner()
-    res = runner.invoke(main, ["gcp", "--pairs", str(pairs), "--out", str(out)])
+    res = _invoke(["gcp", "--pairs", str(pairs), "--out", str(out)])
     assert res.exit_code == 0, res.output
     stats = json.loads(out.read_text(encoding="utf-8"))
     assert stats["count"] == 2
     assert stats["rmse"] > 0
 
 
+def test_gcp_nan_is_rejected(tmp_path):
+    pairs = tmp_path / "pairs.csv"
+    pairs.write_text("0,0,0,0,0,0\n1,0,0,1,0,nan\n", encoding="utf-8")
+    res = _invoke(["gcp", "--pairs", str(pairs), "--out", str(tmp_path / "gcp.json")])
+    assert res.exit_code == 4, res.output
+    assert "NaN" in res.output
+
+
+def test_gcp_creates_output_directory(tmp_path):
+    pairs = tmp_path / "pairs.csv"
+    pairs.write_text("0,0,0,0,0,0\n1,0,0,1,0,0.1\n", encoding="utf-8")
+    out = tmp_path / "nested" / "dir" / "gcp.json"
+    res = _invoke(["gcp", "--pairs", str(pairs), "--out", str(out)])
+    assert res.exit_code == 0, res.output
+    assert out.exists()
+
+
 def test_demo_command(tmp_path):
     out = tmp_path / "demo"
-    runner = CliRunner()
-    res = runner.invoke(main, ["demo", "--out-dir", str(out)])
+    res = _invoke(["demo", "--out-dir", str(out)])
     assert res.exit_code == 0, res.output
     assert (out / "report.html").exists()
     assert (out / "metrics.json").exists()
+    data = json.loads((out / "metrics.json").read_text(encoding="utf-8"))
+    assert data["verdict"] in {"合格", "需复核", "不合格"}
+
+
+def test_out_and_json_out_same_path_is_usage_error(tmp_path):
+    result, reference = _make_pair(tmp_path)
+    same = tmp_path / "same"
+    res = _invoke(
+        [
+            "audit",
+            "--result", str(result),
+            "--reference", str(reference),
+            "--out", str(same),
+            "--json-out", str(same),
+        ]
+    )
+    assert res.exit_code == 2, res.output

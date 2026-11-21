@@ -3,9 +3,10 @@
 # 设计说明：
 # - 这个镜像不是“唯一交付方式”，而是“可复现环境”的兜底。
 # - QA 指标只需要 CPU；不要为它配 GPU。
-# - 镜像较大（Open3D / Pillow），客户只做点云指标时用 pip 安装更轻。
+# - 只装 [mesh,image,las]，不装 Open3D（代码未使用，避免镜像膨胀）。
+# - 非 root 运行，避免挂载目录写出 root 属主文件。
 
-FROM python:3.11-slim
+FROM python:3.11-slim-bookworm
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
@@ -13,17 +14,14 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
-# Open3D / Pillow 运行时需要的系统库
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    libgl1 \
-    libglib2.0-0 \
-    && rm -rf /var/lib/apt/lists/*
-
 COPY pyproject.toml README.md ./
 COPY src ./src
 COPY docs ./docs
 
-RUN pip install ".[mesh,image]"
+RUN pip install ".[mesh,image,las]"
+
+RUN useradd --create-home --uid 10001 qa
+USER qa
 
 ENTRYPOINT ["recon-qa"]
 CMD ["--help"]

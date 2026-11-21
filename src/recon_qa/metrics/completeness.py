@@ -21,7 +21,8 @@ def cloud_completeness(result: np.ndarray, reference: np.ndarray, tolerance: flo
 
     # 注意方向：对每个参考点，找结果中最近的点
     gaps = nearest_distances(reference, result)
-    covered = gaps <= tolerance
+    # 加 EPS，避免 0.05 与 0.05000000000000002 被误判为未覆盖
+    covered = gaps <= tolerance + 1e-9
     return {
         "reference_points": int(gaps.shape[0]),
         "covered_points": int(covered.sum()),

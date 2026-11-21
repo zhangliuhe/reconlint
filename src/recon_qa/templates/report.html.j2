@@ -12,7 +12,7 @@
     font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
     color: #1f2937; background: #f3f4f6; line-height: 1.6;
   }
-  .page { max-width: 960px; margin: 0 auto; background: #fff; border-radius: 12px; padding: 40px; box-shadow: 0 4px 24px rgba(0,0,0,.06); }
+  .page { max-width: 980px; margin: 0 auto; background: #fff; border-radius: 12px; padding: 40px; box-shadow: 0 4px 24px rgba(0,0,0,.06); }
   header { border-bottom: 2px solid #e5e7eb; padding-bottom: 16px; margin-bottom: 24px; }
   h1 { margin: 0 0 8px; font-size: 24px; }
   .meta { color: #6b7280; font-size: 13px; }
@@ -20,15 +20,23 @@
   .verdict.ok { background: #dcfce7; color: #166534; }
   .verdict.warn { background: #fef3c7; color: #92400e; }
   .verdict.bad { background: #fee2e2; color: #991b1b; }
-  table { width: 100%; border-collapse: collapse; margin: 16px 0 28px; font-size: 14px; }
-  th, td { padding: 10px 12px; border-bottom: 1px solid #e5e7eb; text-align: left; }
+  .summary { display: flex; gap: 16px; flex-wrap: wrap; margin: 16px 0 24px; }
+  .card { flex: 1; min-width: 160px; background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 10px; padding: 14px 16px; }
+  .card .k { color: #6b7280; font-size: 12px; }
+  .card .v { font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  table { width: 100%; border-collapse: collapse; margin: 12px 0 24px; font-size: 14px; }
+  th, td { padding: 9px 12px; border-bottom: 1px solid #e5e7eb; text-align: left; }
   th { background: #f9fafb; font-weight: 600; }
   td.num { font-variant-numeric: tabular-nums; }
   .pass { color: #15803d; font-weight: 600; }
   .fail { color: #b91c1c; font-weight: 600; }
-  h2 { font-size: 17px; margin-top: 32px; }
+  h2 { font-size: 17px; margin-top: 30px; border-left: 4px solid #3b82f6; padding-left: 10px; }
   .chart { border: 1px solid #e5e7eb; border-radius: 8px; padding: 12px; margin: 12px 0; }
+  .hint { color: #6b7280; font-size: 12px; margin-top: -4px; }
   .notes { background: #f9fafb; border-left: 4px solid #3b82f6; padding: 12px 16px; font-size: 14px; }
+  .warn-box { background: #fffbeb; border-left: 4px solid #f59e0b; padding: 12px 16px; font-size: 14px; }
+  .warn-box ul, .notes ul { margin: 4px 0; padding-left: 20px; }
+  code { background: #f3f4f6; padding: 1px 5px; border-radius: 4px; font-size: 12px; }
   footer { margin-top: 40px; color: #9ca3af; font-size: 12px; border-top: 1px solid #e5e7eb; padding-top: 12px; }
   @media print { body { background: #fff; padding: 0; } .page { box-shadow: none; } }
 </style>
@@ -37,16 +45,40 @@
 <div class="page">
   <header>
     <h1>{{ title }}</h1>
-    <div class="meta">ReconQA 审计报告 · 生成时间 {{ generated_at }}</div>
+    <div class="meta">
+      ReconQA 审计报告 · 生成时间 {{ audit.metadata.generated_at }} ·
+      工具版本 {{ audit.metadata.tool }} {{ audit.metadata.version }}
+    </div>
   </header>
 
-  {% if verdict == "合格" %}
+  {% if audit.verdict == "合格" %}
     <div class="verdict ok">结论：合格</div>
-  {% elif verdict == "不合格" %}
+  {% elif audit.verdict == "不合格" %}
     <div class="verdict bad">结论：不合格</div>
   {% else %}
-    <div class="verdict warn">结论：{{ verdict }}</div>
+    <div class="verdict warn">结论：{{ audit.verdict }}</div>
   {% endif %}
+
+  <div class="summary">
+    <div class="card">
+      <div class="k">点云 RMSE（阈值 {{ audit.max_rmse }} m）</div>
+      <div class="v">{{ "%.4f"|format(audit.accuracy.rmse) }} m</div>
+    </div>
+    <div class="card">
+      <div class="k">完整度（下限 {{ "%.1f"|format(audit.min_completeness * 100) }}%）</div>
+      <div class="v">{{ "%.2f"|format(audit.completeness.completeness * 100) }}%</div>
+    </div>
+    {% if audit.gcp %}
+    <div class="card">
+      <div class="k">检查点 RMSE（{{ audit.gcp.count }} 个）</div>
+      <div class="v">{{ "%.4f"|format(audit.gcp.rmse) }} m</div>
+    </div>
+    {% endif %}
+    <div class="card">
+      <div class="k">包围盒重叠</div>
+      <div class="v">{{ "%.1f"|format(audit.density.get("overlap", 0) * 100) }}%</div>
+    </div>
+  </div>
 
   <h2>核心指标</h2>
   <table>
@@ -69,43 +101,94 @@
 
   <h2>距离分布</h2>
   <div class="chart">{{ histogram | safe }}</div>
+  <div class="hint">
+    直方图为“结果点 → 参考点”的最近邻距离，用于衡量精度；
+    完整度是反方向“参考点 → 结果点”。两者不能互相替代。
+  </div>
 
-  <h2>明细</h2>
+  <h2>数据与密度</h2>
   <table>
     <tbody>
-      <tr><td>完整度容差</td><td class="num">{{ tolerance }} m</td></tr>
-      <tr><td>参考点数量</td><td class="num">{{ completeness.reference_points }}</td></tr>
-      <tr><td>被覆盖点数量</td><td class="num">{{ completeness.covered_points }}</td></tr>
-      <tr><td>距离 P95</td><td class="num">{{ "%.4f"|format(accuracy.p95) }} m</td></tr>
-      <tr><td>最大偏差</td><td class="num">{{ "%.4f"|format(accuracy.max) }} m</td></tr>
-      {% if mesh and mesh.available %}
-      <tr><td>网格三角面</td><td class="num">{{ mesh.faces }}</td></tr>
-      <tr><td>网格顶点</td><td class="num">{{ mesh.vertices }}</td></tr>
-      <tr><td>封闭性</td><td>{{ "是" if mesh.watertight else "否" }}</td></tr>
+      <tr><td>结果点云点数</td><td class="num">{{ audit.point_counts.result }}</td></tr>
+      <tr><td>参考点云点数</td><td class="num">{{ audit.point_counts.reference }}</td></tr>
+      <tr><td>结果点云中位间距</td><td class="num">{{ "%.4f"|format(audit.density.result.median) }} m</td></tr>
+      <tr><td>参考点云中位间距</td><td class="num">{{ "%.4f"|format(audit.density.reference.median) }} m</td></tr>
+      <tr><td>完整度容差</td><td class="num">{{ audit.tolerance }} m</td></tr>
+      <tr><td>坐标系（CRS）</td><td>{{ audit.metadata.crs }}</td></tr>
+      <tr><td>单位</td><td>{{ audit.metadata.units }}</td></tr>
+      {% if audit.metadata.voxel_size %}
+      <tr><td>体素降采样</td><td class="num">{{ audit.metadata.voxel_size }} m</td></tr>
       {% endif %}
     </tbody>
   </table>
 
-  <h2>输入文件</h2>
+  {% if audit.gcp %}
+  <h2>检查点精度</h2>
   <table>
     <tbody>
-      {% for k, v in files.items() %}
-      <tr><td>{{ k }}</td><td>{{ v }}</td></tr>
-      {% endfor %}
+      <tr><td>检查点数量</td><td class="num">{{ audit.gcp.count }}</td></tr>
+      <tr><td>RMSE</td><td class="num">{{ "%.4f"|format(audit.gcp.rmse) }} m</td></tr>
+      <tr><td>MAE</td><td class="num">{{ "%.4f"|format(audit.gcp.mae) }} m</td></tr>
+      <tr><td>P95</td><td class="num">{{ "%.4f"|format(audit.gcp.p95) }} m</td></tr>
+      <tr><td>最大偏差</td><td class="num">{{ "%.4f"|format(audit.gcp.max) }} m</td></tr>
     </tbody>
   </table>
-
-  {% if notes %}
-  <h2>备注与建议</h2>
-  <div class="notes">
-    <ul>
-      {% for note in notes %}<li>{{ note }}</li>{% endfor %}
-    </ul>
+  <div class="hint">
+    检查点精度反映已知对应点的绝对精度，通常更接近测绘验收口径；
+    点云精度反映整体表面一致性。两者需分别达标。
   </div>
   {% endif %}
 
+  {% if audit.mesh %}
+  <h2>网格指标</h2>
+  {% if audit.mesh.available %}
+  <table>
+    <tbody>
+      <tr><td>三角面数</td><td class="num">{{ audit.mesh.faces }}</td></tr>
+      <tr><td>顶点数</td><td class="num">{{ audit.mesh.vertices }}</td></tr>
+      <tr><td>封闭性</td><td>{{ "是" if audit.mesh.watertight else "否" }}</td></tr>
+      <tr><td>连通分量</td><td class="num">{{ audit.mesh.components }}</td></tr>
+      <tr><td>欧拉数</td><td class="num">{{ audit.mesh.euler_number }}</td></tr>
+    </tbody>
+  </table>
+  {% else %}
+  <div class="warn-box">网格指标未启用：{{ audit.mesh.reason }}</div>
+  {% endif %}
+  {% endif %}
+
+  {% if audit.warnings %}
+  <h2>警告</h2>
+  <div class="warn-box">
+    <ul>{% for w in audit.warnings %}<li>{{ w }}</li>{% endfor %}</ul>
+  </div>
+  {% endif %}
+
+  {% if audit.notes %}
+  <h2>建议</h2>
+  <div class="notes">
+    <ul>{% for note in audit.notes %}<li>{{ note }}</li>{% endfor %}</ul>
+  </div>
+  {% endif %}
+
+  <h2>输入文件</h2>
+  <table>
+    <thead><tr><th>用途</th><th>文件名</th><th>大小</th><th>SHA256（前 12 位）</th></tr></thead>
+    <tbody>
+      {% for f in audit.files %}
+      <tr>
+        <td>{{ f.role }}</td>
+        <td>{{ f.name }}</td>
+        <td class="num">{{ "%.2f"|format(f.size / 1024 / 1024) }} MB</td>
+        <td><code>{{ f.sha256[:12] }}</code></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <div class="hint">报告不记录绝对路径；完整哈希见 metrics.json。</div>
+
   <footer>
-    本报告由 recon-qa 生成。指标定义见 docs/metrics.md。阈值可按项目验收标准调整。
+    本报告由 recon-qa 生成，指标定义见 docs/metrics.md。
+    结论基于本次抽检数据与给定阈值，不等同于法定测绘成果验收。
   </footer>
 </div>
 </body>

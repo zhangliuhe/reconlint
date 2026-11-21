@@ -1,9 +1,10 @@
 import numpy as np
 import pytest
 
+from recon_qa.core import bbox_overlap_ratio, decide_verdict, voxel_downsample
 from recon_qa.metrics.accuracy import checkpoint_rmse, cloud_accuracy
 from recon_qa.metrics.completeness import cloud_completeness
-from recon_qa.metrics.distance import nearest_distances
+from recon_qa.metrics.distance import nearest_distances, nearest_neighbor_spacing
 
 
 def test_nearest_distances_known():
@@ -44,3 +45,33 @@ def test_completeness_full_and_partial():
 def test_completeness_rejects_bad_tolerance():
     with pytest.raises(ValueError):
         cloud_completeness(np.zeros((1, 3)), np.zeros((1, 3)), tolerance=0)
+
+
+def test_nearest_neighbor_spacing_on_grid():
+    grid = np.array([[i, j, 0.0] for i in range(20) for j in range(20)])
+    stats = nearest_neighbor_spacing(grid)
+    assert stats["median"] == pytest.approx(1.0, abs=1e-6)
+
+
+def test_bbox_overlap_identical_is_one():
+    points = np.random.default_rng(0).uniform(0, 10, size=(100, 3))
+    assert bbox_overlap_ratio(points, points) == pytest.approx(1.0)
+
+
+def test_bbox_overlap_disjoint_is_zero():
+    a = np.array([[0.0, 0.0, 0.0], [1.0, 1.0, 1.0]])
+    b = np.array([[10.0, 10.0, 10.0], [11.0, 11.0, 11.0]])
+    assert bbox_overlap_ratio(a, b) == pytest.approx(0.0)
+
+
+def test_voxel_downsample_reduces_points():
+    points = np.random.default_rng(0).uniform(0, 1, size=(1000, 3))
+    reduced = voxel_downsample(points, voxel_size=0.2)
+    assert 0 < reduced.shape[0] <= points.shape[0]
+
+
+def test_verdict_boundaries():
+    assert decide_verdict(0.05, 0.95, 0.05, 0.95) == "合格"
+    assert decide_verdict(0.05000000000000002, 0.95, 0.05, 0.95) == "合格"
+    assert decide_verdict(0.07, 0.99, 0.05, 0.95) == "需复核"
+    assert decide_verdict(0.2, 0.5, 0.05, 0.95) == "不合格"

@@ -1,46 +1,151 @@
-"""审计核心流程：输入两个点云，输出结构化结果。"""
+"""审计核心流程：输入点云（可选 GCP / 网格），输出结构化结果。"""
 
 from __future__ import annotations
 
+import hashlib
+import math
+import sys
+from datetime import datetime
 from pathlib import Path
 
 import numpy as np
 
-from .io import load_points
-from .metrics.accuracy import cloud_accuracy
+from . import __version__
+from .constants import VERDICT_FAIL, VERDICT_PASS, VERDICT_REVIEW
+from .errors import DataError
+from .io import load_gcp_pairs, load_points_with_info
+from .metrics.accuracy import checkpoint_rmse, cloud_accuracy
 from .metrics.completeness import cloud_completeness
-from .metrics.distance import nearest_distances
+from .metrics.distance import nearest_distances, nearest_neighbor_spacing
 from .metrics.mesh import mesh_stats
 from .models import AuditResult
 
+EPS = 1e-9
 
-def decide_verdict(rmse: float, completeness: float, tolerance: float) -> str:
-    """按“精度 + 完整度”给出三档结论。"""
-    accuracy_ok = rmse <= tolerance
-    completeness_ok = completeness >= 0.95
+
+def file_fingerprint(role: str, path: str | Path) -> dict:
+    """记录文件名、大小、SHA256（不记录绝对路径，避免泄露内部结构）。"""
+    p = Path(path)
+    digest = hashlib.sha256()
+    with open(p, "rb") as f:
+        for chunk in iter(lambda: f.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return {
+        "role": role,
+        "name": p.name,
+        "size": p.stat().st_size,
+        "sha256": digest.hexdigest(),
+    }
+
+
+def bbox_overlap_ratio(a: np.ndarray, b: np.ndarray) -> float:
+    """两个点云包围盒的 IoU，用于发现坐标系/单位错位。"""
+    a_min, a_max = a.min(axis=0), a.max(axis=0)
+    b_min, b_max = b.min(axis=0), b.max(axis=0)
+    intersection = np.maximum(0.0, np.minimum(a_max, b_max) - np.maximum(a_min, b_min))
+    inter_volume = float(np.prod(intersection))
+    a_volume = float(np.prod(np.maximum(a_max - a_min, 0.0)))
+    b_volume = float(np.prod(np.maximum(b_max - b_min, 0.0)))
+    union = a_volume + b_volume - inter_volume
+    if union <= 0:
+        return 0.0
+    return inter_volume / union
+
+
+def voxel_downsample(points: np.ndarray, voxel_size: float) -> np.ndarray:
+    """体素降采样：每个体素保留一个点。"""
+    points = np.asarray(points, dtype=np.float64)
+    keys = np.floor(points / voxel_size).astype(np.int64)
+    _, indices = np.unique(keys, axis=0, return_index=True)
+    return points[indices]
+
+
+def decide_verdict(
+    rmse: float, completeness: float, max_rmse: float, min_completeness: float
+) -> str:
+    """三档结论；比较时带 EPS，避免 0.05 与 0.05 被判不通过。"""
+    accuracy_ok = rmse <= max_rmse + EPS
+    completeness_ok = completeness >= min_completeness - EPS
     if accuracy_ok and completeness_ok:
-        return "合格"
-    if rmse > 2 * tolerance or completeness < 0.80:
-        return "不合格"
-    return "需复核"
+        return VERDICT_PASS
+    if rmse > 2 * max_rmse + EPS or completeness < 0.8 * min_completeness - EPS:
+        return VERDICT_FAIL
+    return VERDICT_REVIEW
 
 
-def build_notes(
+def build_warnings(
     *,
     rmse: float,
     completeness: float,
+    max_rmse: float,
+    min_completeness: float,
     tolerance: float,
-    mesh: dict | None,
+    density: dict,
+    overlap: float,
+    result_points: int,
+    reference_points: int,
+    gcp: dict | None,
+    dropped: dict,
+    fingerprints: list[dict],
+) -> list[str]:
+    warnings: list[str] = []
+
+    for role, count in dropped.items():
+        if count:
+            warnings.append(f"{role}剔除了 {count} 行无效值（NaN/Inf），报告中的点数已扣除。")
+
+    if result_points < 1000 or reference_points < 1000:
+        warnings.append(
+            f"点数偏少（结果 {result_points} / 参考 {reference_points}），统计意义有限。"
+        )
+
+    ref_spacing = density["reference"]["median"]
+    res_spacing = density["result"]["median"]
+    if ref_spacing > tolerance:
+        warnings.append(
+            f"参考点云中位间距 {ref_spacing:.4f} m 大于完整度容差 {tolerance} m，"
+            "精度与完整度可能被低估，建议先统一密度或更换参考数据。"
+        )
+    if res_spacing > tolerance:
+        warnings.append(
+            f"结果点云中位间距 {res_spacing:.4f} m 大于完整度容差 {tolerance} m，"
+            "完整度可能天然偏低，建议降采样参考或使用点云到网格（C2M）评估。"
+        )
+
+    if overlap < 0.5:
+        warnings.append(
+            f"结果与参考的包围盒重叠仅 {overlap * 100:.1f}%，"
+            "优先检查坐标系（CRS）、单位（m/mm）和是否做了配准。"
+        )
+
+    if len(fingerprints) >= 2 and fingerprints[0]["sha256"] == fingerprints[1]["sha256"]:
+        warnings.append("结果与参考文件的 SHA256 相同，本次审计没有比较意义。")
+
+    if gcp is not None and gcp.get("count", 0) < 6:
+        warnings.append(
+            f"检查点仅 {gcp['count']} 个，少于 6 个时 RMSE 的统计代表性较弱。"
+        )
+
+    if rmse > max_rmse + EPS and overlap >= 0.5:
+        warnings.append("精度超限且包围盒重叠正常，优先检查空三残差与控制点分布。")
+    if completeness < min_completeness - EPS:
+        warnings.append("完整度低于阈值，重点检查弱纹理、遮挡与航线覆盖。")
+
+    return warnings
+
+
+def build_notes(
+    *, rmse: float, completeness: float, max_rmse: float, tolerance: float, mesh: dict | None
 ) -> list[str]:
     notes: list[str] = []
-    if rmse > tolerance:
+    if rmse > max_rmse + EPS:
         notes.append(
-            f"点云 RMSE（{rmse:.4f} m）超过容差（{tolerance} m），"
+            f"点云 RMSE（{rmse:.4f} m）超过阈值（{max_rmse} m），"
             "优先检查空三残差、控制点精度和坐标系是否一致。"
         )
-    if completeness < 0.95:
+    if completeness < 1.0 - EPS:
         notes.append(
-            f"完整度 {completeness * 100:.1f}% 低于 95%，"
+            f"完整度 {completeness * 100:.1f}%，容差 {tolerance} m。"
             "重点检查弱纹理区、遮挡区、水面与反光面的影像覆盖和重叠度。"
         )
     if mesh and mesh.get("available"):
@@ -58,38 +163,145 @@ def run_audit(
     result_path: str | Path,
     reference_path: str | Path,
     tolerance: float,
+    max_rmse: float | None = None,
+    min_completeness: float = 0.95,
     mesh_path: str | Path | None = None,
+    gcp_path: str | Path | None = None,
+    crs: str = "未指定",
+    units: str = "m",
+    voxel_size: float | None = None,
+    min_points: int = 100,
 ) -> tuple[AuditResult, np.ndarray]:
-    if tolerance <= 0:
-        raise ValueError("tolerance 必须大于 0")
+    if not math.isfinite(tolerance) or tolerance <= 0:
+        raise DataError("完整度容差必须是大于 0 的有限数")
+    if max_rmse is None:
+        max_rmse = tolerance
+    if not math.isfinite(max_rmse) or max_rmse <= 0:
+        raise DataError("RMSE 阈值必须是大于 0 的有限数")
+    if not 0 < min_completeness <= 1:
+        raise DataError("完整度下限必须在 (0, 1] 之间")
+    if voxel_size is not None and (not math.isfinite(voxel_size) or voxel_size <= 0):
+        raise DataError("voxel_size 必须是大于 0 的有限数")
+    if min_points < 3:
+        raise DataError("min_points 不能小于 3")
 
-    result = load_points(result_path)
-    reference = load_points(reference_path)
+    result_raw, result_info = load_points_with_info(result_path)
+    reference_raw, reference_info = load_points_with_info(reference_path)
+
+    if result_raw.shape[0] < min_points:
+        raise DataError(
+            f"结果点云只有 {result_raw.shape[0]} 个点，低于最小点数 {min_points}"
+        )
+    if reference_raw.shape[0] < min_points:
+        raise DataError(
+            f"参考点云只有 {reference_raw.shape[0]} 个点，低于最小点数 {min_points}"
+        )
+
+    result = result_raw
+    reference = reference_raw
+    if voxel_size:
+        result = voxel_downsample(result, voxel_size)
+        reference = voxel_downsample(reference, voxel_size)
 
     accuracy = cloud_accuracy(result, reference)
     completeness = cloud_completeness(result, reference, tolerance)
     distances = nearest_distances(result, reference)
+    overlap = bbox_overlap_ratio(result, reference)
+    density = {
+        "result": nearest_neighbor_spacing(result),
+        "reference": nearest_neighbor_spacing(reference),
+        "overlap": overlap,
+    }
+
+    gcp = None
+    if gcp_path:
+        pairs = load_gcp_pairs(gcp_path)
+        gcp = checkpoint_rmse(pairs[:, :3], pairs[:, 3:6])
+
     mesh = mesh_stats(mesh_path) if mesh_path else None
 
-    verdict = decide_verdict(accuracy["rmse"], completeness["completeness"], tolerance)
+    fingerprints = [
+        file_fingerprint("重建结果", result_path),
+        file_fingerprint("参考点云", reference_path),
+    ]
+    if mesh_path:
+        fingerprints.append(file_fingerprint("网格", mesh_path))
+    if gcp_path:
+        fingerprints.append(file_fingerprint("检查点", gcp_path))
+
+    dropped = {
+        "结果点云": result_info["dropped_rows"],
+        "参考点云": reference_info["dropped_rows"],
+    }
+
+    effective_rmse = max(accuracy["rmse"], gcp["rmse"]) if gcp else accuracy["rmse"]
+    verdict = decide_verdict(
+        effective_rmse, completeness["completeness"], max_rmse, min_completeness
+    )
+    warnings = build_warnings(
+        rmse=accuracy["rmse"],
+        completeness=completeness["completeness"],
+        max_rmse=max_rmse,
+        min_completeness=min_completeness,
+        tolerance=tolerance,
+        density=density,
+        overlap=overlap,
+        result_points=int(result.shape[0]),
+        reference_points=int(reference.shape[0]),
+        gcp=gcp,
+        dropped=dropped,
+        fingerprints=fingerprints,
+    )
+    if gcp and gcp["rmse"] > max_rmse + EPS:
+        warnings.append(
+            f"检查点 RMSE {gcp['rmse']:.4f} m 超过阈值 {max_rmse} m，"
+            "这通常是最接近测绘验收口径的指标，需优先处理。"
+        )
+    if mesh and not mesh.get("available"):
+        warnings.append(f"已传入网格，但网格指标未启用：{mesh.get('reason', '未知原因')}")
+
     notes = build_notes(
         rmse=accuracy["rmse"],
         completeness=completeness["completeness"],
+        max_rmse=max_rmse,
         tolerance=tolerance,
         mesh=mesh,
     )
+    if gcp and gcp["rmse"] > max_rmse + EPS:
+        notes.append(
+            "检查点超限但点云 RMSE 可能正常，说明误差集中在控制点附近；"
+            "优先复核控制点坐标、分布与空三平差。"
+        )
+
+    metadata = {
+        "tool": "recon-qa",
+        "version": __version__,
+        "generated_at": datetime.now().isoformat(timespec="seconds"),
+        "command": " ".join(sys.argv),
+        "crs": crs,
+        "units": units,
+        "voxel_size": voxel_size,
+        "min_points": min_points,
+    }
 
     audit = AuditResult(
         verdict=verdict,
+        max_rmse=max_rmse,
+        min_completeness=min_completeness,
         tolerance=tolerance,
         accuracy=accuracy,
         completeness=completeness,
+        density=density,
+        gcp=gcp,
         mesh=mesh,
-        files={
-            "重建结果": str(result_path),
-            "参考点云": str(reference_path),
-            **({"网格": str(mesh_path)} if mesh_path else {}),
+        files=fingerprints,
+        metadata=metadata,
+        point_counts={
+            "result": int(result.shape[0]),
+            "reference": int(reference.shape[0]),
+            "gcp": int(gcp["count"]) if gcp else 0,
         },
+        warnings=warnings,
         notes=notes,
     )
     return audit, distances
