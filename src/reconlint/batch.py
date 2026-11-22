@@ -13,7 +13,7 @@ from xml.sax.saxutils import escape
 from jinja2 import Environment, FileSystemLoader
 
 from . import __version__
-from .constants import EXIT_ERROR, EXIT_FAIL, EXIT_PASS, EXIT_REVIEW
+from .constants import EXIT_ERROR, EXIT_FAIL, EXIT_PASS, EXIT_REVIEW, SCHEMA_VERSION
 from .core import run_audit
 from .report import histogram_svg, render_report
 
@@ -195,6 +195,9 @@ def run_batch(
                 grid=int(defaults["grid"]),
                 heatmap_axis=str(defaults["heatmap_axis"]),
                 min_points=int(defaults["min_points"]),
+                command_override=(
+                    f"reconlint batch --manifest <manifest> --job '{name}'"
+                ),
             )
             render_report(
                 audit=audit,
@@ -245,6 +248,7 @@ def run_batch(
 
     overall_verdict, exit_code = _overall(entries, strict)
     summary = {
+        "schema_version": SCHEMA_VERSION,
         "generated_at": datetime.now().isoformat(timespec="seconds"),
         "tool": {"name": "reconlint", "version": __version__},
         "overall": overall_verdict,

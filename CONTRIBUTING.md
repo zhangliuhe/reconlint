@@ -45,6 +45,15 @@ docs: 补充判定依据
 test: 覆盖空点云
 ```
 
+## Gitee 贡献流程
+
+1. Fork `https://gitee.com/zhangliuhe/reconlint`
+2. 新建分支：`git checkout -b feat/your-feature`
+3. 提交并推送
+4. 在 Gitee 发起 Pull Request，说明动机与测试情况
+
+GitHub 镜像接受同样的 PR 流程。
+
 ## 数据与隐私
 
 **不要**在 issue、PR、测试中提交：

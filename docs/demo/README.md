@@ -13,7 +13,7 @@
 Gitee Pages 地址（如已开启）：
 
 ```
-https://<yourname>.gitee.io/reconlint/
+https://zhangliuhe.gitee.io/reconlint/
 ```
 
 重新生成：

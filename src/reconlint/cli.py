@@ -27,7 +27,7 @@ from .errors import ReconLintError
 from .io import load_gcp_pairs, save_points
 from .metrics.accuracy import checkpoint_rmse
 from .metrics.texture import texture_stats
-from .report import histogram_svg, render_report
+from .report import histogram_svg, render_pdf, render_report
 
 
 def _die(message: str, code: int = EXIT_ERROR) -> None:
@@ -71,6 +71,7 @@ def main() -> None:
 @click.option("--evidence", multiple=True, help="补充评价依据，可重复，例如 'DJI Terra 用户手册 v4.0 (2024)'")
 @click.option("--strict", is_flag=True, help="严格模式：需复核也返回失败")
 @click.option("--out", default="report.html", show_default=True, help="HTML 报告路径")
+@click.option("--pdf", default=None, help="可选 PDF 输出路径（需要 [pdf] 依赖）")
 @click.option("--json-out", default=None, help="指标 JSON 路径，默认与报告同目录")
 @click.option("--title", default="三维重建质量审计", show_default=True)
 @click.pass_context
@@ -95,6 +96,7 @@ def audit(
     evidence: tuple[str, ...],
     strict: bool,
     out: str,
+    pdf: str | None,
     json_out: str | None,
     title: str,
 ) -> None:
@@ -109,6 +111,8 @@ def audit(
             _die("--voxel-size 必须是大于 0 的有限数", EXIT_USAGE)
         if grid < 0 or grid == 1:
             _die("--grid 必须为 0（关闭）或 >=2", EXIT_USAGE)
+        if max_cell_rmse is not None and grid < 2:
+            _die("--max-cell-rmse 需要 --grid >= 2", EXIT_USAGE)
         if max_cell_rmse is not None and (
             not math.isfinite(max_cell_rmse) or max_cell_rmse <= 0
         ):
@@ -163,6 +167,10 @@ def audit(
             title=title,
             histogram=histogram_svg(distances, tolerance=tol),
         )
+
+        if pdf:
+            pdf_path = render_pdf(out_path, pdf)
+            click.echo(f"PDF：{pdf_path}")
 
         json_path.parent.mkdir(parents=True, exist_ok=True)
         json_path.write_text(
@@ -290,6 +298,7 @@ def demo(out_dir: str) -> None:
             reference_path=out / "reference.ply",
             tolerance=0.05,
             min_points=3,
+            command_override="reconlint demo --out-dir <out-dir>",
         )
         render_report(
             audit=audit_result,

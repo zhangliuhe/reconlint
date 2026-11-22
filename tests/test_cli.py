@@ -1,4 +1,5 @@
 import json
+import sys
 
 import numpy as np
 from click.testing import CliRunner
@@ -42,6 +43,7 @@ def test_audit_generates_report_and_json(tmp_path):
     assert data["accuracy"]["rmse"] < 0.05
     assert data["metadata"]["version"]
     assert data["files"][0]["sha256"]
+    assert data["schema_version"] == "1.0"
 
 
 def test_audit_fail_exit_code(tmp_path):
@@ -205,6 +207,38 @@ def test_out_and_json_out_same_path_is_usage_error(tmp_path):
         ]
     )
     assert res.exit_code == 2, res.output
+
+
+def test_max_cell_rmse_requires_grid(tmp_path):
+    result, reference = _make_pair(tmp_path)
+    res = _invoke(
+        [
+            "audit",
+            "--result", str(result),
+            "--reference", str(reference),
+            "--grid", "0",
+            "--max-cell-rmse", "0.05",
+            "--out", str(tmp_path / "r.html"),
+        ]
+    )
+    assert res.exit_code == 2, res.output
+    assert "grid" in res.output
+
+
+def test_pdf_missing_dependency_is_execution_error(monkeypatch, tmp_path):
+    monkeypatch.setitem(sys.modules, "weasyprint", None)
+    result, reference = _make_pair(tmp_path)
+    res = _invoke(
+        [
+            "audit",
+            "--result", str(result),
+            "--reference", str(reference),
+            "--pdf", str(tmp_path / "report.pdf"),
+            "--out", str(tmp_path / "report.html"),
+        ]
+    )
+    assert res.exit_code == 4, res.output
+    assert "weasyprint" in res.output
 
 
 def test_report_declares_default_basis(tmp_path):

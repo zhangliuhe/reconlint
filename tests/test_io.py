@@ -1,6 +1,10 @@
-import numpy as np
+import sys
 
-from reconlint.io import load_points, save_points
+import numpy as np
+import pytest
+
+from reconlint.errors import DataError, DependencyError
+from reconlint.io import load_points, load_points_with_info, save_points
 
 
 def _write_ascii_ply(path, points):
@@ -68,3 +72,44 @@ def test_reject_unknown_format(tmp_path):
         assert "不支持" in str(exc)
     else:
         raise AssertionError("应当抛出 ValueError")
+
+
+def test_empty_ply_rejected(tmp_path):
+    p = tmp_path / "empty.ply"
+    p.write_text(
+        "ply\nformat ascii 1.0\nelement vertex 0\n"
+        "property float x\nproperty float y\nproperty float z\nend_header\n",
+        encoding="utf-8",
+    )
+    with pytest.raises(DataError):
+        load_points(p)
+
+
+def test_truncated_binary_ply_rejected(tmp_path):
+    p = tmp_path / "truncated.ply"
+    header = (
+        "ply\nformat binary_little_endian 1.0\n"
+        "element vertex 2\n"
+        "property float x\nproperty float y\nproperty float z\n"
+        "end_header\n"
+    )
+    p.write_bytes(header.encode("ascii") + b"")
+    with pytest.raises(DataError):
+        load_points(p)
+
+
+def test_all_nan_cloud_rejected(tmp_path):
+    points = np.full((5, 3), np.nan)
+    p = tmp_path / "nan.ply"
+    save_points(p, points)
+    with pytest.raises(DataError):
+        load_points(p)
+
+
+def test_las_missing_dependency(monkeypatch, tmp_path):
+    monkeypatch.setitem(sys.modules, "laspy", None)
+    p = tmp_path / "cloud.las"
+    p.write_bytes(b"dummy")
+    with pytest.raises(DependencyError) as exc:
+        load_points_with_info(p)
+    assert "laspy" in str(exc.value)

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import math
+import re
 import sys
 from datetime import datetime
 from pathlib import Path
@@ -41,17 +42,49 @@ def file_fingerprint(role: str, path: str | Path) -> dict:
 
 
 def bbox_overlap_ratio(a: np.ndarray, b: np.ndarray) -> float:
-    """两个点云包围盒的 IoU，用于发现坐标系/单位错位。"""
+    """两个点云包围盒的 IoU，用于发现坐标系/单位错位。
+
+    对平面/线状点云（某一维 extent 为 0）按非退化维度计算，避免误报 0%。
+    """
     a_min, a_max = a.min(axis=0), a.max(axis=0)
     b_min, b_max = b.min(axis=0), b.max(axis=0)
+    extent_a = np.maximum(a_max - a_min, 0.0)
+    extent_b = np.maximum(b_max - b_min, 0.0)
+    active = (extent_a > 0) | (extent_b > 0)
+
+    if not active.any():
+        return 1.0 if np.allclose(a_min, b_min) and np.allclose(a_max, b_max) else 0.0
+
     intersection = np.maximum(0.0, np.minimum(a_max, b_max) - np.maximum(a_min, b_min))
-    inter_volume = float(np.prod(intersection))
-    a_volume = float(np.prod(np.maximum(a_max - a_min, 0.0)))
-    b_volume = float(np.prod(np.maximum(b_max - b_min, 0.0)))
+    inter_volume = float(np.prod(intersection[active]))
+    a_volume = float(np.prod(extent_a[active]))
+    b_volume = float(np.prod(extent_b[active]))
     union = a_volume + b_volume - inter_volume
     if union <= 0:
         return 0.0
     return inter_volume / union
+
+
+def sanitized_command(paths: dict[str, str | None]) -> str:
+    """记录可复现命令，但把绝对路径替换成占位符，避免泄露本地目录。"""
+    argv = list(sys.argv)
+    if argv:
+        argv[0] = Path(argv[0]).name or "reconlint"
+
+    for placeholder, path in paths.items():
+        if not path:
+            continue
+        variants = {str(path), str(Path(path).resolve()), Path(path).name}
+        argv = [placeholder if token in variants else token for token in argv]
+
+    # 兜底：任何绝对路径都不进报告（macOS/Linux 以 / 开头，Windows 盘符）
+    argv = [
+        "<path>"
+        if token.startswith("/") or re.match(r"^[A-Za-z]:[\\/]", token)
+        else token
+        for token in argv
+    ]
+    return " ".join(argv)
 
 
 def voxel_downsample(points: np.ndarray, voxel_size: float) -> np.ndarray:
@@ -180,6 +213,7 @@ def run_audit(
     contract_basis: str = "未指定",
     threshold_sources: dict | None = None,
     extra_evidence: list[str] | None = None,
+    command_override: str | None = None,
 ) -> tuple[AuditResult, np.ndarray]:
     if not math.isfinite(tolerance) or tolerance <= 0:
         raise DataError("完整度容差必须是大于 0 的有限数")
@@ -201,6 +235,8 @@ def run_audit(
         not math.isfinite(max_cell_rmse) or max_cell_rmse <= 0
     ):
         raise DataError("max_cell_rmse 必须是大于 0 的有限数")
+    if max_cell_rmse is not None and grid < 2:
+        raise DataError("max_cell_rmse 需要 grid >= 2（先用 --grid 启用分区）")
 
     result_raw, result_info = load_points_with_info(result_path)
     reference_raw, reference_info = load_points_with_info(reference_path)
@@ -219,6 +255,12 @@ def run_audit(
     if voxel_size:
         result = voxel_downsample(result, voxel_size)
         reference = voxel_downsample(reference, voxel_size)
+        if result.shape[0] < min_points or reference.shape[0] < min_points:
+            raise DataError(
+                f"体素降采样后点数低于 min_points={min_points}"
+                f"（结果 {result.shape[0]} / 参考 {reference.shape[0]}），"
+                "请调小 --voxel-size 或 --min-points"
+            )
 
     accuracy = cloud_accuracy(result, reference)
     gaps_reference = nearest_distances(reference, result)
@@ -402,7 +444,15 @@ def run_audit(
         "tool": "reconlint",
         "version": __version__,
         "generated_at": datetime.now().isoformat(timespec="seconds"),
-        "command": " ".join(sys.argv),
+        "command": command_override
+        or sanitized_command(
+            {
+                "<result>": str(result_path),
+                "<reference>": str(reference_path),
+                "<gcp>": str(gcp_path) if gcp_path else None,
+                "<mesh>": str(mesh_path) if mesh_path else None,
+            }
+        ),
         "crs": crs,
         "units": units,
         "voxel_size": voxel_size,

@@ -1,4 +1,4 @@
-.PHONY: setup test demo lint pages docker-build docker-demo clean
+.PHONY: setup test coverage demo lint pages docker-build docker-demo ci clean
 
 setup:
 	uv venv
@@ -6,6 +6,12 @@ setup:
 
 test:
 	.venv/bin/pytest
+
+coverage:
+	.venv/bin/pytest --cov=reconlint --cov-report=term-missing
+
+ci:
+	bash scripts/ci.sh
 
 lint:
 	.venv/bin/ruff check .

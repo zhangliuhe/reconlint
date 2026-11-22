@@ -52,6 +52,7 @@ def test_batch_mixed_results(tmp_path):
     assert data["counts"]["pass"] == 1
     assert data["counts"]["fail"] == 1
     assert data["overall"] == "不合格"
+    assert data["schema_version"] == "1.0"
     assert (out / "jobs" / "01-2026-01" / "report.html").exists()
     html = (out / "summary.html").read_text(encoding="utf-8")
     assert "RMSE 趋势" in html

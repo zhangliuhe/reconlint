@@ -5,6 +5,8 @@ from __future__ import annotations
 from dataclasses import asdict, dataclass, field
 from typing import Any
 
+from .constants import SCHEMA_VERSION
+
 EPS = 1e-9
 
 
@@ -47,7 +49,7 @@ class AuditResult:
     notes: list[str] = field(default_factory=list)
 
     def to_dict(self) -> dict[str, Any]:
-        return asdict(self)
+        return {"schema_version": SCHEMA_VERSION, **asdict(self)}
 
     @property
     def metrics(self) -> list[Metric]:

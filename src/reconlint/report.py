@@ -7,6 +7,7 @@ from pathlib import Path
 import numpy as np
 from jinja2 import Environment, FileSystemLoader
 
+from .errors import DependencyError
 from .heatmap import heatmap_svg
 from .models import AuditResult
 
@@ -121,4 +122,19 @@ def render_report(
     out = Path(out_path)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(html, encoding="utf-8")
+    return out
+
+
+def render_pdf(html_path: str | Path, pdf_path: str | Path) -> Path:
+    """把 HTML 报告导出为 PDF。需要可选依赖 weasyprint。"""
+    try:
+        from weasyprint import HTML
+    except ImportError as exc:
+        raise DependencyError(
+            "导出 PDF 需要 weasyprint，请执行：pip install 'reconlint[pdf]'"
+        ) from exc
+
+    out = Path(pdf_path)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    HTML(filename=str(html_path)).write_pdf(str(out))
     return out

@@ -10,7 +10,7 @@
 
 如果你发现安全问题，请不要公开提交 issue。
 
-- 邮件：`<填写你的邮箱>`
+- Gitee 私信：[@zhangliuhe](https://gitee.com/zhangliuhe)
 - 或在 Gitee / GitHub 私信维护者
 
 请包含：

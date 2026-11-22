@@ -1,0 +1,21 @@
+{
+  "jobs": [
+    {
+      "name": "demo-01",
+      "result": "data/demo-01/result.ply",
+      "reference": "data/reference.ply",
+      "tol": 0.05,
+      "max_rmse": 0.05,
+      "min_completeness": 0.95
+    },
+    {
+      "name": "demo-02",
+      "result": "data/demo-02/result.ply",
+      "reference": "data/reference.ply",
+      "gcp": "data/demo-02/gcp.csv",
+      "tol": 0.05,
+      "max_rmse": 0.05,
+      "min_completeness": 0.95
+    }
+  ]
+}

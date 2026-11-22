@@ -101,6 +101,13 @@ reconlint audit ... \
 **评价依据**说明“指标凭什么代表模型好坏”；
 **判定依据**说明“这次用什么阈值、谁定的、怎么判”。两者都会写进报告。
 
+需要 PDF 时：
+
+```bash
+pip install -e ".[pdf]"
+reconlint audit ... --out out/report.html --pdf out/report.pdf
+```
+
 ## 4. 退出码与闸门
 
 | 退出码 | 含义 |

@@ -64,6 +64,35 @@ def test_bbox_overlap_disjoint_is_zero():
     assert bbox_overlap_ratio(a, b) == pytest.approx(0.0)
 
 
+def test_bbox_overlap_planar_identical_is_one():
+    # 平面点云（z 恒定）不应因为体积为 0 而误报 0%
+    points = np.array([[0.0, 0.0, 5.0], [10.0, 0.0, 5.0], [0.0, 8.0, 5.0], [10.0, 8.0, 5.0]])
+    assert bbox_overlap_ratio(points, points) == pytest.approx(1.0)
+
+
+def test_sanitized_command_hides_paths(monkeypatch, tmp_path):
+    from reconlint.core import sanitized_command
+
+    result = tmp_path / "result.ply"
+    out = tmp_path / "report.html"
+    monkeypatch.setattr(
+        "sys.argv",
+        [
+            "/Users/someone/.venv/bin/reconlint",
+            "audit",
+            "--result",
+            str(result),
+            "--out",
+            str(out),
+        ],
+    )
+    command = sanitized_command({"<result>": str(result), "<reference>": None})
+    assert command.startswith("reconlint audit")
+    assert "<result>" in command
+    assert str(tmp_path) not in command
+    assert ".venv/bin" not in command
+
+
 def test_voxel_downsample_reduces_points():
     points = np.random.default_rng(0).uniform(0, 1, size=(1000, 3))
     reduced = voxel_downsample(points, voxel_size=0.2)

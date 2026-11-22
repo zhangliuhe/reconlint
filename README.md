@@ -1,13 +1,34 @@
-# reconlint
+# ReconLint
 
 **无人机三维重建质量审计 CLI：把“看起来还行”变成“可测量的合格”。**
 
+[![Gitee stars](https://gitee.com/zhangliuhe/reconlint/badge/star.svg?theme=dark)](https://gitee.com/zhangliuhe/reconlint)
 ![Python](https://img.shields.io/badge/python-3.10%2B-blue)
 ![License](https://img.shields.io/badge/license-MIT-green)
 
-> Gitee 主仓库：`https://gitee.com/<yourname>/reconlint`
-> GitHub 镜像：`https://github.com/<yourname>/reconlint`
+> Gitee 主仓库：`https://gitee.com/zhangliuhe/reconlint`
+> GitHub 镜像：`https://github.com/zhangliuhe/reconlint`
 > 示例报告：仓库内 `docs/demo/report.html`（可直接打开）
+
+## 目录
+
+- [它解决什么问题](#它解决什么问题)
+- [快速开始](#快速开始)
+- [报告示例](#报告示例)
+- [退出码契约](#退出码契约)
+- [评价依据](#评价依据)
+- [判定依据](#判定依据)
+- [常用参数](#常用参数)
+- [批量与趋势](#批量与趋势)
+- [安装选项](#安装选项)
+- [Docker](#docker)
+- [支持格式](#支持格式)
+- [命令一览](#命令一览)
+- [能力边界](#能力边界)
+- [开发](#开发)
+- [文档](#文档)
+- [Gitee / GitHub](#gitee--github)
+- [许可证](#许可证)
 
 ---
 
@@ -61,6 +82,23 @@ reconlint audit \
 检查点 RMSE：0.0210 m
 报告：report.html
 指标：metrics.json
+```
+
+## 报告示例
+
+仓库内 `docs/demo/report.html` 是合成数据的完整报告，包含：
+
+- 结论与核心指标
+- 评价依据与判定依据
+- 距离分布（带容差线）
+- 分区统计与误差热力图
+- 数据与密度、CRS、单位
+- 输入文件 SHA256
+
+打开方式：下载仓库后直接双击，或：
+
+```bash
+open docs/demo/report.html
 ```
 
 ## 退出码契约
@@ -140,6 +178,7 @@ reconlint audit \
 | `--min-points` | 最小点数 | `100` |
 | `--grid` | 分区网格数，`0` 关闭 | `4` |
 | `--heatmap-axis` | 热力图投影轴 `xy/xz/yz` | `xy` |
+| `--pdf` | PDF 输出路径（需 `[pdf]`） | — |
 | `--max-cell-rmse` | 最差格 RMSE 阈值（米） | 不启用 |
 | `--standard` | 引用的标准/规范 | `未指定` |
 | `--basis` | 合同/项目依据 | `未指定` |
@@ -182,11 +221,12 @@ reconlint gcp --pairs checkpoints.csv --out gcp.json
 | 网格指标 | `pip install -e ".[mesh]"` | 中 |
 | 影像清晰度 | `pip install -e ".[image]"` | 小 |
 | LAS/LAZ | `pip install -e ".[las]"` | 小 |
+| PDF 导出 | `pip install -e ".[pdf]"` | 中 |
 | 全量 | `pip install -e ".[full]"` | 大 |
 | Docker | `docker build -t reconlint .` | 大 |
 
 **核心路径只依赖 numpy / scipy / click / jinja2。**
-`trimesh / Pillow / laspy` 都是可选 extra。
+`trimesh / Pillow / laspy / weasyprint` 都是可选 extra。
 
 > 尚未发布到 PyPI。请从源码安装（`pip install -e .`），或使用 Gitee/GitHub 仓库。
 
@@ -202,7 +242,8 @@ docker run --rm -v "$PWD:/data" reconlint audit \
 ```
 
 镜像内包含 `[mesh,image,las]`，适合“客户环境不可控 / 需要可复现”的场景。
-QA 指标不需要 GPU。
+QA 指标不需要 GPU。PDF 依赖较大，未放进镜像；需要时在容器内
+`pip install 'reconlint[pdf]'`。
 
 ## 支持格式
 
@@ -231,6 +272,15 @@ QA 指标不需要 GPU。
 - 精度方向：**结果点 → 参考点**，衡量“结果偏离真值多少”。
 - 两者不能互相替代；点云精度（C2C）与检查点精度（GCP）也不能互相替代。
 
+## 能力边界
+
+- **不是法定测绘成果验收**。正式验收以合同、技术设计书或行业标准为准。
+- **不内置标准限差**。不同比例尺、成果类型、精度等级对应不同限差，需要显式传入。
+- **不生产模型**。只评估，不重建、不补飞、不修模。
+- **3DGS / NeRF 的 PSNR/SSIM/LPIPS 尚未实现**，依据库已收录相关论文。
+- **PDF 需浏览器打印**，暂未内置导出。
+- **C2M（点云到网格）尚未实现**，当前是 C2C。
+
 ## 开发
 
 ```bash
@@ -239,6 +289,25 @@ make test    # 跑测试
 make demo    # 生成演示报告
 make lint    # ruff 检查
 ```
+
+## 文档
+
+- [快速开始](docs/quickstart.md)
+- [指标定义](docs/metrics.md)
+- [批量审计](docs/batch.md)
+- [架构](docs/architecture.md)
+- [FAQ](docs/faq.md)
+- [Gitee 配置](docs/gitee.md)
+- [Roadmap](ROADMAP.md)
+
+## Gitee / GitHub
+
+- **Gitee 主仓库**：`https://gitee.com/zhangliuhe/reconlint`
+- **GitHub 镜像**：`https://github.com/zhangliuhe/reconlint`
+- **问题反馈**：优先使用 Gitee Issues
+- **发行版**：Gitee「发行版」或 GitHub Releases
+- **示例报告**：`docs/demo/report.html`
+- **CI**：任意环境可运行 `bash scripts/ci.sh`
 
 ## 许可证
 
