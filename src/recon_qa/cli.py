@@ -12,6 +12,7 @@ from pathlib import Path
 
 import click
 import numpy as np
+from click.core import ParameterSource
 
 from . import __version__
 from .constants import (
@@ -64,11 +65,15 @@ def main() -> None:
 @click.option("--grid", default=4, show_default=True, type=int, help="分区网格数（0 关闭，>=2 启用）")
 @click.option("--heatmap-axis", default="xy", show_default=True, type=click.Choice(["xy", "xz", "yz"]), help="热力图投影轴")
 @click.option("--max-cell-rmse", default=None, type=float, help="最差格 RMSE 阈值（米），用于发现局部超限")
+@click.option("--standard", default="未指定", show_default=True, help="引用的标准/规范，例如 CH/Z 3003-2010")
+@click.option("--basis", "contract_basis", default="未指定", show_default=True, help="合同/项目依据，例如 合同第 5.2 条")
 @click.option("--strict", is_flag=True, help="严格模式：需复核也返回失败")
 @click.option("--out", default="report.html", show_default=True, help="HTML 报告路径")
 @click.option("--json-out", default=None, help="指标 JSON 路径，默认与报告同目录")
 @click.option("--title", default="三维重建质量审计", show_default=True)
+@click.pass_context
 def audit(
+    ctx: click.Context,
     result_path: str,
     reference_path: str,
     tol: float,
@@ -83,6 +88,8 @@ def audit(
     grid: int,
     heatmap_axis: str,
     max_cell_rmse: float | None,
+    standard: str,
+    contract_basis: str,
     strict: bool,
     out: str,
     json_out: str | None,
@@ -109,6 +116,23 @@ def audit(
         if out_path.resolve() == json_path.resolve():
             _die("--out 与 --json-out 不能是同一个文件", EXIT_USAGE)
 
+        def _source(name: str) -> str:
+            src = ctx.get_parameter_source(name)
+            if src == ParameterSource.COMMANDLINE:
+                return "项目指定"
+            if src == ParameterSource.ENVIRONMENT:
+                return "环境变量"
+            return "工程默认"
+
+        threshold_sources = {
+            "tolerance": _source("tol"),
+            "max_rmse": _source("max_rmse") if max_rmse is not None else _source("tol"),
+            "min_completeness": _source("min_completeness"),
+            "max_cell_rmse": (
+                _source("max_cell_rmse") if max_cell_rmse is not None else "未启用"
+            ),
+        }
+
         audit_result, distances = run_audit(
             result_path=result_path,
             reference_path=reference_path,
@@ -124,6 +148,9 @@ def audit(
             grid=grid,
             heatmap_axis=heatmap_axis,
             max_cell_rmse=max_cell_rmse,
+            standard=standard,
+            contract_basis=contract_basis,
+            threshold_sources=threshold_sources,
         )
 
         render_report(
@@ -140,6 +167,11 @@ def audit(
         )
 
         click.echo(f"结论：{audit_result.verdict}")
+        click.echo(
+            f"依据：{audit_result.basis['threshold_source']}"
+            f"（标准：{audit_result.basis['standard']}；"
+            f"合同：{audit_result.basis['contract']}）"
+        )
         click.echo(
             f"点云 RMSE：{audit_result.accuracy['rmse']:.4f} m"
             f"（阈值 {audit_result.max_rmse} m）"

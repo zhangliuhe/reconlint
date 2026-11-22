@@ -205,3 +205,57 @@ def test_out_and_json_out_same_path_is_usage_error(tmp_path):
         ]
     )
     assert res.exit_code == 2, res.output
+
+
+def test_report_declares_default_basis(tmp_path):
+    result, reference = _make_pair(tmp_path)
+    out = tmp_path / "report.html"
+    res = _invoke(
+        [
+            "audit",
+            "--result", str(result),
+            "--reference", str(reference),
+            "--out", str(out),
+        ]
+    )
+    assert res.exit_code == 0, res.output
+    data = json.loads((tmp_path / "metrics.json").read_text(encoding="utf-8"))
+    basis = data["basis"]
+    assert basis["threshold_source"] == "工程默认"
+    assert basis["standard"] == "未指定"
+    assert basis["contract"] == "未指定"
+    assert basis["threshold_sources"]["max_rmse"] == "工程默认"
+    assert "工程默认" in basis["disclaimer"]
+
+    html = out.read_text(encoding="utf-8")
+    assert "判定依据" in html
+    assert "阈值与来源" in html
+    assert "工程默认" in html
+
+
+def test_report_declares_custom_basis(tmp_path):
+    result, reference = _make_pair(tmp_path)
+    out = tmp_path / "report.html"
+    res = _invoke(
+        [
+            "audit",
+            "--result", str(result),
+            "--reference", str(reference),
+            "--max-rmse", "0.05",
+            "--standard", "CH/Z 3003-2010",
+            "--basis", "合同第 5.2 条",
+            "--out", str(out),
+        ]
+    )
+    assert res.exit_code == 0, res.output
+    data = json.loads((tmp_path / "metrics.json").read_text(encoding="utf-8"))
+    basis = data["basis"]
+    assert basis["threshold_source"] == "项目指定"
+    assert basis["standard"] == "CH/Z 3003-2010"
+    assert basis["contract"] == "合同第 5.2 条"
+    assert basis["threshold_sources"]["max_rmse"] == "项目指定"
+    assert "不构成法定测绘成果验收" not in basis["disclaimer"]
+
+    html = out.read_text(encoding="utf-8")
+    assert "CH/Z 3003-2010" in html
+    assert "合同第 5.2 条" in html

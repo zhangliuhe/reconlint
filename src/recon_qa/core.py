@@ -175,6 +175,9 @@ def run_audit(
     grid: int = 4,
     heatmap_axis: str = "xy",
     max_cell_rmse: float | None = None,
+    standard: str = "未指定",
+    contract_basis: str = "未指定",
+    threshold_sources: dict | None = None,
 ) -> tuple[AuditResult, np.ndarray]:
     if not math.isfinite(tolerance) or tolerance <= 0:
         raise DataError("完整度容差必须是大于 0 的有限数")
@@ -271,6 +274,64 @@ def run_audit(
     verdict = decide_verdict(
         effective_rmse, completeness["completeness"], max_rmse, min_completeness
     )
+
+    effective_components = {"point_cloud_rmse": float(accuracy["rmse"])}
+    if gcp:
+        effective_components["checkpoint_rmse"] = float(gcp["rmse"])
+    if (
+        partitions
+        and max_cell_rmse is not None
+        and partitions["summary"]["max_cell_rmse"] is not None
+    ):
+        effective_components["max_cell_rmse"] = float(
+            partitions["summary"]["max_cell_rmse"]
+        )
+
+    sampling = "全量点云（未抽样）"
+    if voxel_size:
+        sampling = f"体素降采样 {voxel_size} m"
+    if grid >= 2:
+        sampling += f"；分区 {grid}×{grid}（{heatmap_axis.upper()}）"
+
+    sources = threshold_sources or {
+        "tolerance": "工程默认",
+        "max_rmse": "工程默认",
+        "min_completeness": "工程默认",
+        "max_cell_rmse": "未启用" if max_cell_rmse is None else "工程默认",
+    }
+    custom_basis = standard != "未指定" or contract_basis != "未指定"
+    if custom_basis:
+        disclaimer = (
+            "本报告按上述标准/合同约定的阈值判定；标准条款的适用性、版本与取值"
+            "由委托方确认。指标依赖参考数据的精度与完整性，参考数据本身有误差时"
+            "结论应谨慎使用。"
+        )
+    else:
+        disclaimer = (
+            "本报告使用工程默认阈值，仅用于内部质量自检，不构成法定测绘成果验收。"
+            "正式验收请提供合同或标准条款，并据此设置 RMSE 阈值与完整度下限。"
+            "指标依赖参考数据的精度与完整性。"
+        )
+
+    basis = {
+        "standard": standard,
+        "contract": contract_basis,
+        "threshold_source": (
+            "项目指定"
+            if custom_basis or any(value == "项目指定" for value in sources.values())
+            else "工程默认"
+        ),
+        "threshold_sources": sources,
+        "rule": (
+            "合格：有效 RMSE ≤ RMSE 阈值 且 完整度 ≥ 完整度下限；"
+            "不合格：有效 RMSE > 2×RMSE 阈值 或 完整度 < 0.8×完整度下限；"
+            "其余：需复核。有效 RMSE 取点云、检查点（如有）、最差格（如启用）中的最大值。"
+        ),
+        "effective_rmse": float(effective_rmse),
+        "effective_components": effective_components,
+        "sampling": sampling,
+        "disclaimer": disclaimer,
+    }
     warnings = build_warnings(
         rmse=accuracy["rmse"],
         completeness=completeness["completeness"],
@@ -360,6 +421,7 @@ def run_audit(
             "reference": int(reference.shape[0]),
             "gcp": int(gcp["count"]) if gcp else 0,
         },
+        basis=basis,
         warnings=warnings,
         notes=notes,
     )
