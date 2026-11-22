@@ -3,8 +3,8 @@ import json
 import numpy as np
 from click.testing import CliRunner
 
-from recon_qa.cli import main
-from recon_qa.io import save_points
+from reconlint.cli import main
+from reconlint.io import save_points
 
 
 def _prepare(tmp_path, shifts):

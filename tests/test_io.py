@@ -1,6 +1,6 @@
 import numpy as np
 
-from recon_qa.io import load_points, save_points
+from reconlint.io import load_points, save_points
 
 
 def _write_ascii_ply(path, points):

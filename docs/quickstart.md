@@ -4,7 +4,7 @@
 
 ```bash
 git clone <your-repo>
-cd recon-qa
+cd reconlint
 uv venv
 # 显式指定 .venv：如果当前激活了 conda 环境，uv 可能装错地方
 uv pip install --python .venv/bin/python -e ".[dev]"
@@ -24,7 +24,7 @@ pip install -e ".[dev]"
 ## 2. 自检
 
 ```bash
-recon-qa demo --out-dir demo_out
+reconlint demo --out-dir demo_out
 open demo_out/report.html
 ```
 
@@ -33,7 +33,7 @@ open demo_out/report.html
 ## 3. 用自己的数据
 
 ```bash
-recon-qa audit \
+reconlint audit \
   --result  data/result.ply \
   --reference data/reference.ply \
   --tol 0.05 \
@@ -75,7 +75,7 @@ recon-qa audit \
 默认阈值只用于工程自检。正式验收请传合同或标准给定的阈值：
 
 ```bash
-recon-qa audit ... \
+reconlint audit ... \
   --max-rmse 0.05 --min-completeness 0.95 \
   --standard "CH/Z 3003-2010" \
   --basis "合同第 5.2 条"
@@ -86,14 +86,14 @@ recon-qa audit ... \
 报告会为每个指标附上方法出处（论文 / 标准 / 软件文档 / 厂商文档）：
 
 ```bash
-recon-qa references          # 查看内置依据库
-recon-qa references --json-output
+reconlint references          # 查看内置依据库
+reconlint references --json-output
 ```
 
 项目特有的依据可以追加：
 
 ```bash
-recon-qa audit ... \
+reconlint audit ... \
   --evidence "DJI Terra 用户手册 v4.0 (2024)，精度章节" \
   --evidence "项目技术设计书 3.2 节"
 ```
@@ -112,7 +112,7 @@ recon-qa audit ... \
 | 4 | 执行错误（数据/IO/依赖） |
 
 ```bash
-recon-qa audit ... --out out/report.html
+reconlint audit ... --out out/report.html
 case $? in
   0) echo "放行" ;;
   1) echo "阻断" ;;
@@ -121,7 +121,7 @@ case $? in
 esac
 ```
 
-更完整的闸门见 `recon-qa-delivery/scripts/qc_gate.py`：
+更完整的闸门见 `reconlint-delivery/scripts/qc_gate.py`：
 
 ```bash
 python scripts/qc_gate.py \
@@ -137,7 +137,7 @@ python scripts/qc_gate.py \
 ### 局部超限（分区统计）
 
 ```bash
-recon-qa audit \
+reconlint audit \
   --result data/result.ply \
   --reference data/reference.ply \
   --grid 4 --heatmap-axis xy \
@@ -151,8 +151,8 @@ recon-qa audit \
 ## 5. Docker
 
 ```bash
-docker build -t recon-qa .
-docker run --rm -v "$PWD:/data" recon-qa audit \
+docker build -t reconlint .
+docker run --rm -v "$PWD:/data" reconlint audit \
   --result /data/result.ply --reference /data/reference.ply \
   --tol 0.05 --out /data/report.html
 ```

@@ -288,10 +288,10 @@
     }
   ],
   "metadata": {
-    "tool": "recon-qa",
+    "tool": "reconlint",
     "version": "0.1.0",
-    "generated_at": "2026-11-22T16:20:05",
-    "command": ".venv/bin/recon-qa demo --out-dir docs/demo",
+    "generated_at": "2026-11-22T16:35:46",
+    "command": ".venv/bin/reconlint demo --out-dir docs/demo",
     "crs": "未指定",
     "units": "m",
     "voxel_size": null,

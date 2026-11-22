@@ -23,7 +23,7 @@ from .constants import (
     VERDICT_TO_EXIT,
 )
 from .core import run_audit
-from .errors import ReconQAError
+from .errors import ReconLintError
 from .io import load_gcp_pairs, save_points
 from .metrics.accuracy import checkpoint_rmse
 from .metrics.texture import texture_stats
@@ -39,14 +39,14 @@ def _run_guarded(func) -> None:
     """把可预期异常转成中文错误 + 独立退出码，避免 traceback。"""
     try:
         func()
-    except ReconQAError as exc:
+    except ReconLintError as exc:
         _die(str(exc))
     except (ValueError, OSError) as exc:
         _die(str(exc) or exc.__class__.__name__)
 
 
 @click.group()
-@click.version_option(__version__, prog_name="recon-qa")
+@click.version_option(__version__, prog_name="reconlint")
 def main() -> None:
     """无人机三维重建质量审计：精度、完整度、检查点、网格、报告。"""
 

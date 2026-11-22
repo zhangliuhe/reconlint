@@ -11,7 +11,7 @@
 如果你发现安全问题，请不要公开提交 issue。
 
 - 邮件：`<填写你的邮箱>`
-- 或在 GitHub 使用「Report a vulnerability」
+- 或在 Gitee / GitHub 私信维护者
 
 请包含：
 
@@ -22,7 +22,7 @@
 
 ## 安全边界
 
-`recon-qa` 是本地 CLI：
+`reconlint` 是本地 CLI：
 
 - 不上传数据到任何服务器
 - 不包含遥测

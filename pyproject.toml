@@ -3,13 +3,13 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [project]
-name = "recon-qa"
+name = "reconlint"
 version = "0.1.0"
 description = "无人机三维重建质量审计 CLI：把“看起来还行”变成“可测量的合格”"
 readme = "README.md"
 license = { text = "MIT" }
 requires-python = ">=3.10"
-authors = [{ name = "ReconQA" }]
+authors = [{ name = "ReconLint" }]
 keywords = [
   "photogrammetry",
   "drone",
@@ -41,13 +41,15 @@ dev = [
 ]
 
 [project.scripts]
-recon-qa = "recon_qa.cli:main"
+reconlint = "reconlint.cli:main"
 
 [project.urls]
-Homepage = "https://github.com/yourname/recon-qa"
+Homepage = "https://gitee.com/yourname/reconlint"
+Repository = "https://gitee.com/yourname/reconlint"
+Mirror = "https://github.com/yourname/reconlint"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/recon_qa"]
+packages = ["src/reconlint"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

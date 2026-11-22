@@ -3,8 +3,8 @@ import json
 import numpy as np
 from click.testing import CliRunner
 
-from recon_qa.cli import main
-from recon_qa.io import load_points_with_info, save_points
+from reconlint.cli import main
+from reconlint.io import load_points_with_info, save_points
 
 
 def _make_pair(tmp_path, count=500, shift=0.005):

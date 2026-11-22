@@ -11,17 +11,17 @@ lint:
 	.venv/bin/ruff check .
 
 demo:
-	.venv/bin/recon-qa demo --out-dir demo_out
+	.venv/bin/reconlint demo --out-dir demo_out
 
 pages:
-	.venv/bin/recon-qa demo --out-dir docs/demo
+	.venv/bin/reconlint demo --out-dir docs/demo
 	@echo "已生成 docs/demo/report.html"
 
 docker-build:
-	docker build -t recon-qa:dev .
+	docker build -t reconlint:dev .
 
 docker-demo:
-	docker run --rm -v "$(PWD)/demo_out:/data" recon-qa:dev demo --out-dir /data
+	docker run --rm -v "$(PWD)/demo_out:/data" reconlint:dev demo --out-dir /data
 
 clean:
 	rm -rf demo_out .pytest_cache .ruff_cache build dist *.egg-info

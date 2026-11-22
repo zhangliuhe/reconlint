@@ -1,4 +1,4 @@
-# recon-qa 可复现运行时
+# reconlint 可复现运行时
 #
 # 设计说明：
 # - 这个镜像不是“唯一交付方式”，而是“可复现环境”的兜底。
@@ -23,5 +23,5 @@ RUN pip install ".[mesh,image,las]"
 RUN useradd --create-home --uid 10001 qa
 USER qa
 
-ENTRYPOINT ["recon-qa"]
+ENTRYPOINT ["reconlint"]
 CMD ["--help"]

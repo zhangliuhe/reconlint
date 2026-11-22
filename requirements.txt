@@ -1,4 +1,4 @@
-# recon-qa 依赖清单（核心）
+# reconlint 依赖清单（核心）
 #
 # 说明：pyproject.toml 是唯一事实来源，本文件只用于快速安装。
 # 完整依赖：pip install -r requirements-full.txt

@@ -399,7 +399,7 @@ def run_audit(
         )
 
     metadata = {
-        "tool": "recon-qa",
+        "tool": "reconlint",
         "version": __version__,
         "generated_at": datetime.now().isoformat(timespec="seconds"),
         "command": " ".join(sys.argv),

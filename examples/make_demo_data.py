@@ -12,7 +12,7 @@ from pathlib import Path
 
 import numpy as np
 
-from recon_qa.io import save_points
+from reconlint.io import save_points
 
 
 def main() -> None:

@@ -199,7 +199,7 @@ def _load_las(p: Path) -> np.ndarray:
         import laspy
     except ImportError as exc:
         raise DependencyError(
-            "读取 LAS/LAZ 需要 laspy，请执行：pip install 'recon-qa[las]'"
+            "读取 LAS/LAZ 需要 laspy，请执行：pip install 'reconlint[las]'"
         ) from exc
 
     try:

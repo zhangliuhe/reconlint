@@ -25,4 +25,4 @@
 - 未提供点云到网格（C2M）精度
 - 未内置法定测绘标准限差，需通过参数传入
 
-[0.1.0]: https://github.com/<yourname>/recon-qa/releases/tag/v0.1.0
+[0.1.0]: https://gitee.com/<yourname>/reconlint/releases/tag/v0.1.0

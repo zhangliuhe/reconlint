@@ -13,7 +13,7 @@ def texture_stats(path: str | Path) -> dict:
     except ImportError:
         return {
             "available": False,
-            "reason": "未安装 pillow，执行 pip install 'recon-qa[image]' 后可用",
+            "reason": "未安装 pillow，执行 pip install 'reconlint[image]' 后可用",
         }
 
     image = Image.open(path).convert("L")

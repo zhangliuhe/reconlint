@@ -246,7 +246,7 @@ def run_batch(
     overall_verdict, exit_code = _overall(entries, strict)
     summary = {
         "generated_at": datetime.now().isoformat(timespec="seconds"),
-        "tool": {"name": "recon-qa", "version": __version__},
+        "tool": {"name": "reconlint", "version": __version__},
         "overall": overall_verdict,
         "exit_code": exit_code,
         "counts": {

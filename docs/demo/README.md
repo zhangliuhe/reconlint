@@ -5,10 +5,15 @@
 - `report.html`：完整审计报告
 - `metrics.json`：结构化指标
 
-在线查看（开启 GitHub Pages 后）：
+在线查看：
+
+- 直接打开仓库内的 `docs/demo/report.html`
+- 或部署到任意静态托管（Gitee Pages / GitHub Pages 均可）
+
+Gitee Pages 地址（如已开启）：
 
 ```
-https://<yourname>.github.io/recon-qa/
+https://<yourname>.gitee.io/reconlint/
 ```
 
 重新生成：

@@ -29,6 +29,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: 构建镜像
-        run: docker build -t recon-qa:ci .
+        run: docker build -t reconlint:ci .
       - name: 镜像内自检
-        run: docker run --rm recon-qa:ci demo --out-dir /tmp/demo
+        run: docker run --rm reconlint:ci demo --out-dir /tmp/demo

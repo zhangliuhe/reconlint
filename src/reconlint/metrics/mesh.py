@@ -15,7 +15,7 @@ def mesh_stats(path: str | Path) -> dict:
     except ImportError:
         return {
             "available": False,
-            "reason": "未安装 trimesh，执行 pip install 'recon-qa[mesh]' 后可用",
+            "reason": "未安装 trimesh，执行 pip install 'reconlint[mesh]' 后可用",
         }
 
     mesh = trimesh.load(str(path), force="mesh")

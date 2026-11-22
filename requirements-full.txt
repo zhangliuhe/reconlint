@@ -1,4 +1,4 @@
-# recon-qa 完整依赖（含网格与影像指标）
+# reconlint 完整依赖（含网格与影像指标）
 #
 # 安装：pip install -r requirements-full.txt
 # 注意：trimesh / Pillow / laspy 属于可选依赖，只在需要时安装。

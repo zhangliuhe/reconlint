@@ -1,4 +1,4 @@
-"""recon-qa：无人机三维重建质量审计工具。
+"""reconlint：无人机三维重建质量审计工具。
 
 设计原则：
 1. 核心依赖轻量（numpy / scipy / click / jinja2），开箱即用。

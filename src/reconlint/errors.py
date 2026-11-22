@@ -3,13 +3,13 @@
 from __future__ import annotations
 
 
-class ReconQAError(Exception):
+class ReconLintError(Exception):
     """所有可预期错误的基类。"""
 
 
-class DataError(ReconQAError, ValueError):
+class DataError(ReconLintError, ValueError):
     """输入数据不合法：为空、格式错误、列数不足、含 NaN 等。"""
 
 
-class DependencyError(ReconQAError):
+class DependencyError(ReconLintError):
     """可选依赖缺失。"""

@@ -1,10 +1,10 @@
 import numpy as np
 import pytest
 
-from recon_qa.core import bbox_overlap_ratio, decide_verdict, voxel_downsample
-from recon_qa.metrics.accuracy import checkpoint_rmse, cloud_accuracy
-from recon_qa.metrics.completeness import cloud_completeness
-from recon_qa.metrics.distance import nearest_distances, nearest_neighbor_spacing
+from reconlint.core import bbox_overlap_ratio, decide_verdict, voxel_downsample
+from reconlint.metrics.accuracy import checkpoint_rmse, cloud_accuracy
+from reconlint.metrics.completeness import cloud_completeness
+from reconlint.metrics.distance import nearest_distances, nearest_neighbor_spacing
 
 
 def test_nearest_distances_known():

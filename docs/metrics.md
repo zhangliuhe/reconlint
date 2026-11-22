@@ -87,7 +87,7 @@ completeness = count(g_i <= tolerance) / count(g_i)
 
 ## 4. 网格（Mesh）
 
-需要 `pip install "recon-qa[mesh]"`。
+需要 `pip install "reconlint[mesh]"`。
 
 | 指标 | 含义 | 关注点 |
 |---|---|---|
@@ -99,7 +99,7 @@ completeness = count(g_i <= tolerance) / count(g_i)
 
 ## 5. 纹理（Texture）
 
-需要 `pip install "recon-qa[image]"`。
+需要 `pip install "reconlint[image]"`。
 
 - **sharpness**：Laplacian 方差，越大通常越清晰
 - 只做相对比较：同一场景不同版本之间比，不要跨场景比绝对值
@@ -180,8 +180,8 @@ completeness = count(g_i <= tolerance) / count(g_i)
 完整引用（含作者、年份、标准号、链接）由报告自动生成，也可以用：
 
 ```bash
-recon-qa references
-recon-qa references --json-output
+reconlint references
+reconlint references --json-output
 ```
 
 **注意**：

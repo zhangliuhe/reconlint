@@ -1,11 +1,13 @@
-# recon-qa
+# reconlint
 
 **无人机三维重建质量审计 CLI：把“看起来还行”变成“可测量的合格”。**
 
 ![Python](https://img.shields.io/badge/python-3.10%2B-blue)
 ![License](https://img.shields.io/badge/license-MIT-green)
 
-> 在线示例报告：`https://<yourname>.github.io/recon-qa/`（开启 GitHub Pages 后生效）
+> Gitee 主仓库：`https://gitee.com/<yourname>/reconlint`
+> GitHub 镜像：`https://github.com/<yourname>/reconlint`
+> 示例报告：仓库内 `docs/demo/report.html`（可直接打开）
 
 ---
 
@@ -14,7 +16,7 @@
 三维重建（SfM / MVS / LiDAR / 3DGS）的验收常常靠肉眼：
 “看着还行”“这块有点糊”“应该没问题”。
 
-`recon-qa` 把这件事变成可复现的数字：
+`reconlint` 把这件事变成可复现的数字：
 
 - **精度**：结果点云到参考点云的 RMSE / MAE / P95 / 最大偏差
 - **检查点精度**：GCP / 检查点的 RMSE（更接近测绘验收口径）
@@ -37,11 +39,11 @@ uv pip install --python .venv/bin/python -e ".[dev]"
 source .venv/bin/activate
 
 # 2. 生成演示数据并跑通
-recon-qa demo --out-dir demo_out
+reconlint demo --out-dir demo_out
 open demo_out/report.html
 
 # 3. 真实数据
-recon-qa audit \
+reconlint audit \
   --result  result.ply \
   --reference reference.ply \
   --tol 0.05 \
@@ -71,7 +73,7 @@ recon-qa audit \
 | `3` | 需复核 | 人工确认，或加 `--strict` 当失败 |
 | `4` | 执行错误（数据/IO/依赖） | 先修环境或数据，**绝不放行** |
 
-> 关键：**崩溃 ≠ 不合格，更 ≠ 通过。** `recon-qa-delivery/scripts/qc_gate.py` 按这个契约做闸门。
+> 关键：**崩溃 ≠ 不合格，更 ≠ 通过。** `reconlint-delivery/scripts/qc_gate.py` 按这个契约做闸门。
 
 ## 评价依据
 
@@ -88,10 +90,10 @@ recon-qa audit \
 | 纹理清晰度 | Laplacian 方差 | Pech-Pacheco et al. 2000 |
 
 ```bash
-recon-qa references          # 查看内置依据库
-recon-qa references --json-output
+reconlint references          # 查看内置依据库
+reconlint references --json-output
 
-recon-qa audit ... \
+reconlint audit ... \
   --evidence "DJI Terra 用户手册 v4.0 (2024)，精度章节" \
   --evidence "项目技术设计书 3.2 节"
 ```
@@ -112,7 +114,7 @@ recon-qa audit ... \
 - **适用范围**：默认阈值只做工程自检，不构成法定测绘成果验收
 
 ```bash
-recon-qa audit \
+reconlint audit \
   --result result.ply --reference reference.ply \
   --max-rmse 0.05 --min-completeness 0.95 \
   --standard "CH/Z 3003-2010" \
@@ -147,7 +149,7 @@ recon-qa audit \
 **局部超限**：
 
 ```bash
-recon-qa audit \
+reconlint audit \
   --result result.ply --reference reference.ply \
   --max-rmse 0.05 --max-cell-rmse 0.05 \
   --grid 4 --heatmap-axis xy \
@@ -159,7 +161,7 @@ recon-qa audit \
 ## 批量与趋势
 
 ```bash
-recon-qa batch --manifest jobs.json --out batch_out --grid 4
+reconlint batch --manifest jobs.json --out batch_out --grid 4
 ```
 
 输出 `summary.html`、`summary.csv`、`summary.json` 和逐任务报告。
@@ -169,7 +171,7 @@ recon-qa batch --manifest jobs.json --out batch_out --grid 4
 
 ```bash
 # 支持表头、逗号/分号/空白分隔；含 NaN 会报错并给出行号
-recon-qa gcp --pairs checkpoints.csv --out gcp.json
+reconlint gcp --pairs checkpoints.csv --out gcp.json
 ```
 
 ## 安装选项
@@ -181,18 +183,18 @@ recon-qa gcp --pairs checkpoints.csv --out gcp.json
 | 影像清晰度 | `pip install -e ".[image]"` | 小 |
 | LAS/LAZ | `pip install -e ".[las]"` | 小 |
 | 全量 | `pip install -e ".[full]"` | 大 |
-| Docker | `docker build -t recon-qa .` | 大 |
+| Docker | `docker build -t reconlint .` | 大 |
 
 **核心路径只依赖 numpy / scipy / click / jinja2。**
 `trimesh / Pillow / laspy` 都是可选 extra。
 
-> 尚未发布到 PyPI。请不要执行 `pip install recon-qa`——PyPI 上同名包不是本项目。
+> 尚未发布到 PyPI。请从源码安装（`pip install -e .`），或使用 Gitee/GitHub 仓库。
 
 ## Docker
 
 ```bash
-docker build -t recon-qa .
-docker run --rm -v "$PWD:/data" recon-qa audit \
+docker build -t reconlint .
+docker run --rm -v "$PWD:/data" reconlint audit \
   --result /data/result.ply \
   --reference /data/reference.ply \
   --tol 0.05 \
@@ -207,18 +209,18 @@ QA 指标不需要 GPU。
 - 点云：`.ply`（ascii / binary）、`.csv`、`.txt`、`.xyz`、`.pts`、`.npy`
 - 激光点云：`.las` / `.laz`（需 `[las]`）
 - 网格：`.ply` / `.obj` / `.glb` / `.stl`（需 `[mesh]`）
-- 影像：`.jpg` / `.png` / `.tif`（`recon-qa texture`，需 `[image]`）
+- 影像：`.jpg` / `.png` / `.tif`（`reconlint texture`，需 `[image]`）
 
 ## 命令一览
 
 | 命令 | 作用 |
 |---|---|
-| `recon-qa audit` | 完整审计，出 HTML + JSON |
-| `recon-qa batch` | 批量审计，出汇总表 + 趋势图 |
-| `recon-qa gcp` | 检查点 RMSE |
-| `recon-qa texture` | 纹理清晰度 |
-| `recon-qa demo` | 合成数据自检 |
-| `recon-qa --help` | 查看全部参数 |
+| `reconlint audit` | 完整审计，出 HTML + JSON |
+| `reconlint batch` | 批量审计，出汇总表 + 趋势图 |
+| `reconlint gcp` | 检查点 RMSE |
+| `reconlint texture` | 纹理清晰度 |
+| `reconlint demo` | 合成数据自检 |
+| `reconlint --help` | 查看全部参数 |
 
 ## 指标定义
 

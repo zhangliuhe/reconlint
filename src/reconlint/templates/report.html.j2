@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{{ title }} - ReconQA 审计报告</title>
+<title>{{ title }} - ReconLint 审计报告</title>
 <style>
   :root { color-scheme: light; }
   * { box-sizing: border-box; }
@@ -52,7 +52,7 @@
   <header>
     <h1>{{ title }}</h1>
     <div class="meta">
-      ReconQA 审计报告 · 生成时间 {{ audit.metadata.generated_at }} ·
+      ReconLint 审计报告 · 生成时间 {{ audit.metadata.generated_at }} ·
       工具版本 {{ audit.metadata.tool }} {{ audit.metadata.version }}
     </div>
   </header>
@@ -363,7 +363,7 @@
   <div class="hint">报告不记录绝对路径；完整哈希见 metrics.json。</div>
 
   <footer>
-    本报告由 recon-qa 生成，指标定义见 docs/metrics.md。
+    本报告由 reconlint 生成，指标定义见 docs/metrics.md。
     结论基于本次抽检数据与给定阈值，不等同于法定测绘成果验收。
   </footer>
 </div>

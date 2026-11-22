@@ -4,11 +4,11 @@ import numpy as np
 import pytest
 from click.testing import CliRunner
 
-from recon_qa.cli import main
-from recon_qa.heatmap import heatmap_svg
-from recon_qa.io import save_points
-from recon_qa.metrics.distance import nearest_distances
-from recon_qa.partition import partition_stats
+from reconlint.cli import main
+from reconlint.heatmap import heatmap_svg
+from reconlint.io import save_points
+from reconlint.metrics.distance import nearest_distances
+from reconlint.partition import partition_stats
 
 
 def _grid_cloud(spacing=0.25, size=40):

@@ -53,7 +53,7 @@ name,result,reference,max_rmse,min_completeness
 ## 运行
 
 ```bash
-recon-qa batch \
+reconlint batch \
   --manifest jobs.json \
   --out batch_out \
   --grid 4 \
