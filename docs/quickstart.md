@@ -108,6 +108,37 @@ pip install -e ".[pdf]"
 reconlint audit ... --out out/report.html --pdf out/report.pdf
 ```
 
+### C2M（点云到网格）
+
+```bash
+pip install -e ".[c2m]"
+reconlint audit ... \
+  --reference-mesh reference.obj \
+  --c2m-backend auto \
+  --out out/report.html
+```
+
+生产环境建议 Open3D；零依赖兜底只支持小型 OBJ。
+
+### 渲染评估（3DGS / NeRF）
+
+```bash
+pip install -e ".[render]"
+reconlint render \
+  --rendered renders/ \
+  --reference gt/ \
+  --min-psnr 30 \
+  --min-ssim 0.90 \
+  --out out/render_report.html
+```
+
+需要 LPIPS：
+
+```bash
+pip install -e ".[lpips]"
+reconlint render ... --lpips --max-lpips 0.20
+```
+
 ## 4. 退出码与闸门
 
 | 退出码 | 含义 |

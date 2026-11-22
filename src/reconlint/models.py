@@ -37,6 +37,7 @@ class AuditResult:
     completeness: dict[str, Any]
     density: dict[str, Any]
     gcp: dict[str, Any] | None = None
+    c2m: dict[str, Any] | None = None
     mesh: dict[str, Any] | None = None
     texture: dict[str, Any] | None = None
     partitions: dict[str, Any] | None = None
@@ -99,6 +100,23 @@ class AuditResult:
                     threshold=self.max_rmse,
                     passed=self.gcp["rmse"] <= self.max_rmse + EPS,
                 )
+            )
+        if self.c2m:
+            rows.extend(
+                [
+                    Metric(
+                        name="C2M RMSE",
+                        value=round(self.c2m["rmse"], 4),
+                        unit="m",
+                        threshold=self.max_rmse,
+                        passed=self.c2m["rmse"] <= self.max_rmse + EPS,
+                    ),
+                    Metric(
+                        name="C2M P95",
+                        value=round(self.c2m["p95"], 4),
+                        unit="m",
+                    ),
+                ]
             )
         if self.mesh and self.mesh.get("available"):
             rows.extend(

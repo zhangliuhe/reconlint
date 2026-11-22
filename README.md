@@ -13,6 +13,7 @@
 ## 目录
 
 - [它解决什么问题](#它解决什么问题)
+- [两条评估路线](#两条评估路线)
 - [快速开始](#快速开始)
 - [报告示例](#报告示例)
 - [退出码契约](#退出码契约)
@@ -20,6 +21,8 @@
 - [判定依据](#判定依据)
 - [常用参数](#常用参数)
 - [批量与趋势](#批量与趋势)
+- [C2M（点云到网格）](#c2m点云到网格)
+- [渲染评估（3DGS / NeRF）](#渲染评估3dgs--nerf)
 - [安装选项](#安装选项)
 - [Docker](#docker)
 - [支持格式](#支持格式)
@@ -40,6 +43,8 @@
 `reconlint` 把这件事变成可复现的数字：
 
 - **精度**：结果点云到参考点云的 RMSE / MAE / P95 / 最大偏差
+- **C2M**：结果点到参考网格表面的距离（可选）
+- **渲染质量**：3DGS / NeRF 的 PSNR、SSIM、可选 LPIPS
 - **检查点精度**：GCP / 检查点的 RMSE（更接近测绘验收口径）
 - **完整度**：参考点云在容差内被覆盖的比例、最大未覆盖距离
 - **密度与配准**：中位点间距、包围盒重叠，提前发现“点太稀/坐标系错位”
@@ -50,6 +55,18 @@
 - **判定依据**：规则、阈值来源、标准/合同、有效 RMSE 组成，全部写进报告
 - **评价依据**：每个指标对应的论文/标准/软件/厂商文档，可追加项目依据
 - **报告**：单文件 HTML，可直接发给客户
+
+## 两条评估路线
+
+客户按需选择，不必同时装两套依赖：
+
+| 客户需求 | 命令 | 指标 | 依赖 |
+|---|---|---|---|
+| 测量 / 算量 / 验收 | `reconlint audit` | C2C、C2M、GCP、完整度、分区、网格 | 核心；C2M 建议 `[c2m]` |
+| 3DGS / NeRF 渲染展示 | `reconlint render` | PSNR、SSIM、可选 LPIPS | `[render]`；LPIPS 额外 `[lpips]` |
+
+- 几何客户：`reconlint audit --reference-mesh ref.obj`
+- 渲染客户：`reconlint render --rendered renders/ --reference gt/`
 
 ## 快速开始
 
@@ -99,6 +116,7 @@ reconlint audit \
 
 ```bash
 open docs/demo/report.html
+open docs/demo/render_report.html
 ```
 
 ## 退出码契约
@@ -171,7 +189,9 @@ reconlint audit \
 | `--max-rmse` | 精度阈值（米） | 等于 `--tol` |
 | `--min-completeness` | 完整度下限（0-1） | `0.95` |
 | `--gcp` | 检查点 CSV：`mx,my,mz,rx,ry,rz` | — |
-| `--mesh` | 网格文件（需 `[mesh]`） | — |
+| `--mesh` | 结果网格，算拓扑（需 `[mesh]`） | — |
+| `--reference-mesh` | 参考网格，算 C2M | — |
+| `--c2m-backend` | C2M 后端 `auto/open3d/trimesh/numpy` | `auto` |
 | `--crs` | 坐标系，如 `EPSG:32650` | `未指定` |
 | `--units` | 单位 `m/cm/mm` | `m` |
 | `--voxel-size` | 体素降采样（米），统一密度 | — |
@@ -213,6 +233,48 @@ reconlint batch --manifest jobs.json --out batch_out --grid 4
 reconlint gcp --pairs checkpoints.csv --out gcp.json
 ```
 
+## C2M（点云到网格）
+
+适合测量、算量、体积类客户：
+
+```bash
+pip install -e ".[c2m]"
+reconlint audit \
+  --result result.ply \
+  --reference reference.ply \
+  --reference-mesh reference.obj \
+  --out report.html
+```
+
+- 生产环境用 Open3D，快且稳
+- 已装 `[mesh]` 时可走 trimesh
+- 零依赖兜底只支持小型 OBJ，适合测试
+
+C2M 会进入“有效 RMSE”，与 C2C、GCP、最差格一起取最大值判定。
+
+## 渲染评估（3DGS / NeRF）
+
+适合渲染、展示、新视角合成类客户：
+
+```bash
+pip install -e ".[render]"
+reconlint render \
+  --rendered renders/ \
+  --reference gt/ \
+  --min-psnr 30 \
+  --min-ssim 0.90 \
+  --out render_report.html
+```
+
+需要 LPIPS 时：
+
+```bash
+pip install -e ".[lpips]"
+reconlint render ... --lpips --max-lpips 0.20
+```
+
+输出逐图 PSNR / SSIM / LPIPS、均值、阈值判定与评价依据。
+
 ## 安装选项
 
 | 需求 | 命令 | 体积 |
@@ -222,6 +284,9 @@ reconlint gcp --pairs checkpoints.csv --out gcp.json
 | 影像清晰度 | `pip install -e ".[image]"` | 小 |
 | LAS/LAZ | `pip install -e ".[las]"` | 小 |
 | PDF 导出 | `pip install -e ".[pdf]"` | 中 |
+| C2M（推荐） | `pip install -e ".[c2m]"` | 大 |
+| 渲染评估 | `pip install -e ".[render]"` | 小 |
+| LPIPS | `pip install -e ".[lpips]"` | 很大 |
 | 全量 | `pip install -e ".[full]"` | 大 |
 | Docker | `docker build -t reconlint .` | 大 |
 
@@ -257,6 +322,7 @@ QA 指标不需要 GPU。PDF 依赖较大，未放进镜像；需要时在容器
 | 命令 | 作用 |
 |---|---|
 | `reconlint audit` | 完整审计，出 HTML + JSON |
+| `reconlint render` | 渲染评估：PSNR / SSIM / LPIPS |
 | `reconlint batch` | 批量审计，出汇总表 + 趋势图 |
 | `reconlint gcp` | 检查点 RMSE |
 | `reconlint texture` | 纹理清晰度 |
@@ -277,9 +343,9 @@ QA 指标不需要 GPU。PDF 依赖较大，未放进镜像；需要时在容器
 - **不是法定测绘成果验收**。正式验收以合同、技术设计书或行业标准为准。
 - **不内置标准限差**。不同比例尺、成果类型、精度等级对应不同限差，需要显式传入。
 - **不生产模型**。只评估，不重建、不补飞、不修模。
-- **3DGS / NeRF 的 PSNR/SSIM/LPIPS 尚未实现**，依据库已收录相关论文。
-- **PDF 需浏览器打印**，暂未内置导出。
-- **C2M（点云到网格）尚未实现**，当前是 C2C。
+- **C2M 需要参考网格**。生产环境建议安装 `[c2m]`（Open3D）；零依赖兜底只适合小型 OBJ。
+- **渲染评估是图像相似度**。PSNR/SSIM 已内置，LPIPS 需额外 `[lpips]`；三者都不能替代几何精度。
+- **PDF 需可选依赖** `[pdf]`，否则用浏览器打印。
 
 ## 开发
 

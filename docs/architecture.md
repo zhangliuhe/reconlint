@@ -7,6 +7,15 @@
 3. **可交付**：报告能直接发给客户，不依赖外部资源。
 4. **轻核心**：核心只依赖 numpy / scipy / click / jinja2。
 
+## 评估 profile
+
+| profile | 命令 | 指标 | 依赖 |
+|---|---|---|---|
+| geometry | `reconlint audit` | C2C、C2M、GCP、完整度、分区、网格 | 核心；C2M 建议 `[c2m]` |
+| rendering | `reconlint render` | PSNR、SSIM、可选 LPIPS | `[render]`；LPIPS 额外 `[lpips]` |
+
+两条 profile 独立，客户按需选择，不必同时安装两套依赖。
+
 ## 数据流
 
 ```
@@ -51,6 +60,9 @@ load_points_with_info
 | `heatmap.py` | 纯 SVG 热力图 |
 | `core.py` | 审计流程、判定、元数据、隐私 |
 | `report.py` + `templates/` | HTML 报告 |
+| `metrics/c2m.py` | 点云到网格（C2M） |
+| `metrics/rendering.py` | PSNR / SSIM / LPIPS |
+| `render.py` | 渲染评估流程、配对、报告 |
 | `references.py` | 评价依据库 |
 | `batch.py` | 批量审计、汇总、趋势 |
 | `cli.py` | 命令、参数校验、退出码 |

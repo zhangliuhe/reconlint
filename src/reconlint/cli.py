@@ -27,6 +27,13 @@ from .errors import ReconLintError
 from .io import load_gcp_pairs, save_points
 from .metrics.accuracy import checkpoint_rmse
 from .metrics.texture import texture_stats
+from .render import (
+    collect_pairs,
+    evaluate_render,
+    summary_exit_code,
+    write_render_json,
+    write_render_report,
+)
 from .report import histogram_svg, render_pdf, render_report
 
 
@@ -58,7 +65,9 @@ def main() -> None:
 @click.option("--max-rmse", default=None, type=float, help="RMSE 阈值（米），默认等于 --tol")
 @click.option("--min-completeness", default=0.95, show_default=True, type=click.FloatRange(0, 1), help="完整度下限（0-1）")
 @click.option("--gcp", "gcp_path", default=None, type=click.Path(exists=True), help="可选检查点 CSV：mx,my,mz,rx,ry,rz")
-@click.option("--mesh", "mesh_path", default=None, type=click.Path(exists=True), help="可选网格文件")
+@click.option("--mesh", "mesh_path", default=None, type=click.Path(exists=True), help="结果网格文件（拓扑指标）")
+@click.option("--reference-mesh", "reference_mesh", default=None, type=click.Path(exists=True), help="参考网格，用于 C2M 精度")
+@click.option("--c2m-backend", default="auto", show_default=True, type=click.Choice(["auto", "open3d", "trimesh", "numpy"]), help="C2M 计算后端")
 @click.option("--crs", default="未指定", show_default=True, help="坐标系，例如 EPSG:32650")
 @click.option("--units", default="m", show_default=True, help="单位（m / cm / mm）")
 @click.option("--voxel-size", default=None, type=float, help="体素降采样边长（米），用于统一密度")
@@ -84,6 +93,8 @@ def audit(
     min_completeness: float,
     gcp_path: str | None,
     mesh_path: str | None,
+    reference_mesh: str | None,
+    c2m_backend: str,
     crs: str,
     units: str,
     voxel_size: float | None,
@@ -117,6 +128,8 @@ def audit(
             not math.isfinite(max_cell_rmse) or max_cell_rmse <= 0
         ):
             _die("--max-cell-rmse 必须是大于 0 的有限数", EXIT_USAGE)
+        if c2m_backend != "auto" and reference_mesh is None:
+            _die("--c2m-backend 需要配合 --reference-mesh 使用", EXIT_USAGE)
 
         out_path = Path(out)
         json_path = Path(json_out) if json_out else out_path.with_name("metrics.json")
@@ -148,6 +161,8 @@ def audit(
             min_completeness=min_completeness,
             mesh_path=mesh_path,
             gcp_path=gcp_path,
+            reference_mesh_path=reference_mesh,
+            c2m_backend=c2m_backend,
             crs=crs,
             units=units,
             voxel_size=voxel_size,
@@ -194,6 +209,11 @@ def audit(
         )
         if audit_result.gcp:
             click.echo(f"检查点 RMSE：{audit_result.gcp['rmse']:.4f} m")
+        if audit_result.c2m:
+            click.echo(
+                f"C2M RMSE：{audit_result.c2m['rmse']:.4f} m"
+                f"（后端 {audit_result.c2m['backend']}）"
+            )
         if audit_result.partitions:
             summary = audit_result.partitions["summary"]
             if summary.get("max_cell_rmse") is not None:
@@ -361,6 +381,81 @@ def batch(
         )
         click.echo(f"汇总：{Path(out) / 'summary.html'}")
         raise SystemExit(code)
+
+    _run_guarded(_work)
+
+
+@main.command()
+@click.option("--rendered", default=None, type=click.Path(exists=True, file_okay=False), help="渲染图目录")
+@click.option("--reference", "reference_dir", default=None, type=click.Path(exists=True, file_okay=False), help="参考图目录")
+@click.option("--manifest", default=None, type=click.Path(exists=True), help="CSV：name,rendered,reference")
+@click.option("--min-psnr", default=30.0, show_default=True, type=float, help="平均 PSNR 下限（dB）")
+@click.option("--min-ssim", default=0.90, show_default=True, type=click.FloatRange(0, 1), help="平均 SSIM 下限")
+@click.option("--max-lpips", default=None, type=float, help="平均 LPIPS 上限（需 --lpips）")
+@click.option("--lpips", is_flag=True, help="计算 LPIPS（需要 torch + lpips）")
+@click.option("--out", default="render_report.html", show_default=True, help="HTML 报告路径")
+@click.option("--json-out", default=None, help="JSON 路径，默认 render_metrics.json")
+@click.option("--pdf", default=None, help="可选 PDF 输出路径")
+@click.option("--title", default="渲染质量评估", show_default=True)
+def render(
+    rendered: str | None,
+    reference_dir: str | None,
+    manifest: str | None,
+    min_psnr: float,
+    min_ssim: float,
+    max_lpips: float | None,
+    lpips: bool,
+    out: str,
+    json_out: str | None,
+    pdf: str | None,
+    title: str,
+) -> None:
+    """评估 3DGS / NeRF 渲染图：PSNR、SSIM、可选 LPIPS。"""
+
+    def _work() -> None:
+        if not math.isfinite(min_psnr) or min_psnr <= 0:
+            _die("--min-psnr 必须是大于 0 的有限数", EXIT_USAGE)
+        if not 0 <= min_ssim <= 1:
+            _die("--min-ssim 必须在 [0, 1]", EXIT_USAGE)
+        if max_lpips is not None and (not math.isfinite(max_lpips) or max_lpips <= 0):
+            _die("--max-lpips 必须是大于 0 的有限数", EXIT_USAGE)
+        if not manifest and not (rendered and reference_dir):
+            _die("需要 --manifest，或同时提供 --rendered 与 --reference", EXIT_USAGE)
+
+        use_lpips = lpips or max_lpips is not None
+        pairs = collect_pairs(
+            rendered_dir=rendered,
+            reference_dir=reference_dir,
+            manifest=manifest,
+        )
+        summary = evaluate_render(
+            pairs,
+            min_psnr=min_psnr,
+            min_ssim=min_ssim,
+            max_lpips=max_lpips,
+            use_lpips=use_lpips,
+        )
+
+        out_path = write_render_report(summary, out, title)
+        json_path = Path(json_out) if json_out else out_path.with_name("render_metrics.json")
+        write_render_json(summary, json_path)
+
+        if pdf:
+            pdf_path = render_pdf(out_path, pdf)
+            click.echo(f"PDF：{pdf_path}")
+
+        stats = summary["summary"]
+        click.echo(f"结论：{summary['verdict']}")
+        click.echo(f"图像对：{stats['total']}（成功 {stats['ok']} / 错误 {stats['errors']}）")
+        if stats["mean_psnr"] is not None:
+            click.echo(f"平均 PSNR：{stats['mean_psnr']:.2f} dB")
+            click.echo(f"平均 SSIM：{stats['mean_ssim']:.4f}")
+        if stats["mean_lpips"] is not None:
+            click.echo(f"平均 LPIPS：{stats['mean_lpips']:.4f}")
+        click.echo(f"报告：{out_path}")
+        click.echo(f"指标：{json_path}")
+
+        raise SystemExit(summary_exit_code(summary))
 
     _run_guarded(_work)
 

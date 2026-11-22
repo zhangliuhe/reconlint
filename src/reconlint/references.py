@@ -265,6 +265,11 @@ _OPTIONAL_ROWS: dict[str, dict] = {
         "method": "已知对应点的坐标差，取 RMSE / MAE / P95",
         "refs": ["ASPRS2014", "NSSDA1998", "GBT24356"],
     },
+    "c2m": {
+        "metric": "C2M 精度（点云到网格）",
+        "method": "结果点到参考网格表面的最近距离，取 RMSE / P95",
+        "refs": ["ISO19157", "ASPRS2014", "CloudCompare"],
+    },
     "partitions": {
         "metric": "分区统计",
         "method": "按空间网格分块统计精度与完整度，定位局部超限",
@@ -290,6 +295,7 @@ def get_reference(ref_id: str) -> dict | None:
 def build_evaluation_basis(
     *,
     has_gcp: bool = False,
+    has_c2m: bool = False,
     has_mesh: bool = False,
     has_partitions: bool = False,
     has_texture: bool = False,
@@ -301,6 +307,8 @@ def build_evaluation_basis(
         rows.append(_OPTIONAL_ROWS["partitions"])
     if has_gcp:
         rows.append(_OPTIONAL_ROWS["gcp"])
+    if has_c2m:
+        rows.append(_OPTIONAL_ROWS["c2m"])
     if has_mesh:
         rows.append(_OPTIONAL_ROWS["mesh"])
     if has_texture:
@@ -321,6 +329,46 @@ def build_evaluation_basis(
             "“指标定义有公开文献/标准出处 + 阈值由合同或项目给定 + "
             "默认值仅用于工程自检”的方式。以下引用说明指标如何定义、"
             "为什么合理，不构成对某项标准的合规声明。"
+        ),
+        "metric_refs": rows,
+        "references": references,
+        "extra": list(extra or []),
+    }
+
+
+def build_rendering_basis(extra: list[str] | None = None) -> dict:
+    """3DGS / NeRF 渲染质量评估的方法学依据。"""
+    rows = [
+        {
+            "metric": "PSNR",
+            "method": "均方误差的对数变换，越高越好",
+            "refs": ["3DGS2023", "NeRF2020"],
+        },
+        {
+            "metric": "SSIM",
+            "method": "结构相似度，越高越好",
+            "refs": ["SSIM2004", "3DGS2023"],
+        },
+        {
+            "metric": "LPIPS",
+            "method": "感知相似度，越低越好（可选依赖）",
+            "refs": ["LPIPS2018", "3DGS2023"],
+        },
+    ]
+
+    used_ids: list[str] = []
+    for row in rows:
+        for ref_id in row["refs"]:
+            if ref_id not in used_ids:
+                used_ids.append(ref_id)
+    references = [get_reference(ref_id) for ref_id in used_ids]
+    references = [item for item in references if item is not None]
+
+    return {
+        "statement": (
+            "3DGS / NeRF 的新视角合成通常使用 PSNR、SSIM、LPIPS 评价。"
+            "PSNR/SSIM 衡量图像相似度，LPIPS 衡量感知差异；"
+            "三者都不能替代几何精度或法定验收。"
         ),
         "metric_refs": rows,
         "references": references,

@@ -94,3 +94,4 @@ batch_out/
 - 汇总页的趋势图只画成功任务
 - 任务名重复时会自动加序号前缀
 - 报告不含绝对路径，汇总页只链接相对路径
+- **batch 目前只跑几何审计**；渲染评估用 `reconlint render`（后续会支持 render manifest）

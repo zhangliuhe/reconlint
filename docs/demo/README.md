@@ -4,6 +4,8 @@
 
 - `report.html`：完整审计报告
 - `metrics.json`：结构化指标
+- `render_report.html`：渲染评估示例（合成数据）
+- `render_metrics.json`：渲染评估指标
 
 在线查看：
 

@@ -37,9 +37,25 @@
 pip install -e ".[las]"
 ```
 
+## 支持 C2M 吗？
+
+支持。用 `--reference-mesh`：
+
+```bash
+reconlint audit ... --reference-mesh ref.obj
+```
+
+生产环境建议安装 `[c2m]`（Open3D），也支持已安装的 trimesh；零依赖兜底只适合小型 OBJ，用于测试。
+
 ## 支持 3DGS / NeRF 吗？
 
-依据库已收录 PSNR/SSIM/LPIPS 的论文，但当前版本**没有计算**这些指标。
+支持 PSNR / SSIM：
+
+```bash
+reconlint render --rendered renders/ --reference gt/
+```
+
+LPIPS 可选，需要 `[lpips]`（torch 较重）。渲染指标衡量图像相似度，不能替代几何精度。
 
 ## 能导出 PDF 吗？
 

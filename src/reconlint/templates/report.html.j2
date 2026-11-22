@@ -80,6 +80,12 @@
       <div class="v">{{ "%.4f"|format(audit.gcp.rmse) }} m</div>
     </div>
     {% endif %}
+    {% if audit.c2m %}
+    <div class="card">
+      <div class="k">C2M RMSE（{{ audit.c2m.backend }}）</div>
+      <div class="v">{{ "%.4f"|format(audit.c2m.rmse) }} m</div>
+    </div>
+    {% endif %}
     <div class="card">
       <div class="k">包围盒重叠</div>
       <div class="v">{{ "%.1f"|format(audit.density.get("overlap", 0) * 100) }}%</div>
@@ -312,6 +318,24 @@
   <div class="hint">
     检查点精度反映已知对应点的绝对精度，通常更接近测绘验收口径；
     点云精度反映整体表面一致性。两者需分别达标。
+  </div>
+  {% endif %}
+
+  {% if audit.c2m %}
+  <h2>C2M 精度（点云到网格）</h2>
+  <table>
+    <tbody>
+      <tr><td>计算后端</td><td>{{ audit.c2m.backend }}</td></tr>
+      <tr><td>参与点数</td><td class="num">{{ audit.c2m.count }}</td></tr>
+      <tr><td>RMSE</td><td class="num">{{ "%.4f"|format(audit.c2m.rmse) }} m</td></tr>
+      <tr><td>MAE</td><td class="num">{{ "%.4f"|format(audit.c2m.mae) }} m</td></tr>
+      <tr><td>P95</td><td class="num">{{ "%.4f"|format(audit.c2m.p95) }} m</td></tr>
+      <tr><td>最大偏差</td><td class="num">{{ "%.4f"|format(audit.c2m.max) }} m</td></tr>
+    </tbody>
+  </table>
+  <div class="hint">
+    C2C 衡量结果与参考点云的一致性；C2M 衡量结果点到参考网格表面的距离。
+    两者不能互相替代，建议同时看。
   </div>
   {% endif %}
 

@@ -38,8 +38,11 @@ dependencies = [
 [project.optional-dependencies]
 mesh = ["trimesh>=4.0"]
 image = ["pillow>=10.0"]
+render = ["pillow>=10.0"]
 las = ["laspy>=2.4"]
 pdf = ["weasyprint>=62"]
+c2m = ["open3d>=0.17"]
+lpips = ["torch>=2.0", "lpips>=0.1.4"]
 full = [
   "trimesh>=4.0",
   "pillow>=10.0",

@@ -16,6 +16,7 @@ from .constants import VERDICT_FAIL, VERDICT_PASS, VERDICT_REVIEW
 from .errors import DataError
 from .io import load_gcp_pairs, load_points_with_info
 from .metrics.accuracy import checkpoint_rmse, cloud_accuracy
+from .metrics.c2m import c2m_stats
 from .metrics.completeness import cloud_completeness
 from .metrics.distance import nearest_distances, nearest_neighbor_spacing
 from .metrics.mesh import mesh_stats
@@ -209,6 +210,8 @@ def run_audit(
     grid: int = 4,
     heatmap_axis: str = "xy",
     max_cell_rmse: float | None = None,
+    reference_mesh_path: str | Path | None = None,
+    c2m_backend: str = "auto",
     standard: str = "未指定",
     contract_basis: str = "未指定",
     threshold_sources: dict | None = None,
@@ -237,6 +240,8 @@ def run_audit(
         raise DataError("max_cell_rmse 必须是大于 0 的有限数")
     if max_cell_rmse is not None and grid < 2:
         raise DataError("max_cell_rmse 需要 grid >= 2（先用 --grid 启用分区）")
+    if c2m_backend not in {"auto", "open3d", "trimesh", "numpy"}:
+        raise DataError(f"不支持的 C2M 后端：{c2m_backend}")
 
     result_raw, result_info = load_points_with_info(result_path)
     reference_raw, reference_info = load_points_with_info(reference_path)
@@ -292,6 +297,10 @@ def run_audit(
         pairs = load_gcp_pairs(gcp_path)
         gcp = checkpoint_rmse(pairs[:, :3], pairs[:, 3:6])
 
+    c2m = None
+    if reference_mesh_path:
+        c2m = c2m_stats(result, reference_mesh_path, c2m_backend)
+
     mesh = mesh_stats(mesh_path) if mesh_path else None
 
     fingerprints = [
@@ -302,6 +311,8 @@ def run_audit(
         fingerprints.append(file_fingerprint("网格", mesh_path))
     if gcp_path:
         fingerprints.append(file_fingerprint("检查点", gcp_path))
+    if reference_mesh_path:
+        fingerprints.append(file_fingerprint("参考网格", reference_mesh_path))
 
     dropped = {
         "结果点云": result_info["dropped_rows"],
@@ -309,6 +320,8 @@ def run_audit(
     }
 
     effective_rmse = max(accuracy["rmse"], gcp["rmse"]) if gcp else accuracy["rmse"]
+    if c2m:
+        effective_rmse = max(effective_rmse, c2m["rmse"])
     if (
         partitions
         and max_cell_rmse is not None
@@ -322,6 +335,8 @@ def run_audit(
     effective_components = {"point_cloud_rmse": float(accuracy["rmse"])}
     if gcp:
         effective_components["checkpoint_rmse"] = float(gcp["rmse"])
+    if c2m:
+        effective_components["c2m_rmse"] = float(c2m["rmse"])
     if (
         partitions
         and max_cell_rmse is not None
@@ -369,7 +384,8 @@ def run_audit(
         "rule": (
             "合格：有效 RMSE ≤ RMSE 阈值 且 完整度 ≥ 完整度下限；"
             "不合格：有效 RMSE > 2×RMSE 阈值 或 完整度 < 0.8×完整度下限；"
-            "其余：需复核。有效 RMSE 取点云、检查点（如有）、最差格（如启用）中的最大值。"
+            "其余：需复核。有效 RMSE 取点云、检查点（如有）、C2M（如有）、"
+            "最差格（如启用）中的最大值。"
         ),
         "effective_rmse": float(effective_rmse),
         "effective_components": effective_components,
@@ -379,6 +395,7 @@ def run_audit(
 
     evaluation_basis = build_evaluation_basis(
         has_gcp=gcp is not None,
+        has_c2m=c2m is not None,
         has_mesh=bool(mesh and mesh.get("available")),
         has_partitions=partitions is not None,
         extra=list(extra_evidence or []),
@@ -401,6 +418,15 @@ def run_audit(
         warnings.append(
             f"检查点 RMSE {gcp['rmse']:.4f} m 超过阈值 {max_rmse} m，"
             "这通常是最接近测绘验收口径的指标，需优先处理。"
+        )
+    if c2m and c2m["rmse"] > max_rmse + EPS:
+        warnings.append(
+            f"C2M RMSE {c2m['rmse']:.4f} m 超过阈值 {max_rmse} m，"
+            "说明结果点偏离参考表面，优先检查配准、尺度与网格质量。"
+        )
+    if c2m and c2m.get("backend") == "numpy":
+        warnings.append(
+            "C2M 使用纯 numpy 兜底，仅适合小型网格；生产环境建议安装 open3d 或 trimesh。"
         )
     if mesh and not mesh.get("available"):
         warnings.append(f"已传入网格，但网格指标未启用：{mesh.get('reason', '未知原因')}")
@@ -434,6 +460,11 @@ def run_audit(
             "检查点超限但点云 RMSE 可能正常，说明误差集中在控制点附近；"
             "优先复核控制点坐标、分布与空三平差。"
         )
+    if c2m and c2m["rmse"] > max_rmse + EPS:
+        notes.append(
+            "C2M 超限说明结果点偏离参考表面；若 C2C 正常而 C2M 超限，"
+            "优先检查参考网格与点云是否在同一坐标系、同一尺度。"
+        )
     if partitions and partitions["worst_rmse"] and partitions["worst_rmse"]["rmse"] > max_rmse + EPS:
         notes.append(
             "建议查看“分区统计”和“误差热力图”，优先处理最差格；"
@@ -451,6 +482,9 @@ def run_audit(
                 "<reference>": str(reference_path),
                 "<gcp>": str(gcp_path) if gcp_path else None,
                 "<mesh>": str(mesh_path) if mesh_path else None,
+                "<reference-mesh>": (
+                    str(reference_mesh_path) if reference_mesh_path else None
+                ),
             }
         ),
         "crs": crs,
@@ -460,6 +494,7 @@ def run_audit(
         "grid": grid,
         "heatmap_axis": heatmap_axis,
         "max_cell_rmse": max_cell_rmse,
+        "c2m_backend": c2m_backend,
     }
 
     audit = AuditResult(
@@ -471,6 +506,7 @@ def run_audit(
         completeness=completeness,
         density=density,
         gcp=gcp,
+        c2m=c2m,
         mesh=mesh,
         partitions=partitions,
         files=fingerprints,

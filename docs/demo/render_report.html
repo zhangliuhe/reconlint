@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>渲染评估示例（合成数据） - ReconLint 渲染评估</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 32px; background: #f3f4f6; color: #1f2937;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif; line-height: 1.6; }
+  .page { max-width: 1000px; margin: 0 auto; background: #fff; border-radius: 12px; padding: 36px;
+    box-shadow: 0 4px 24px rgba(0,0,0,.06); }
+  h1 { margin: 0 0 6px; font-size: 24px; }
+  .meta { color: #6b7280; font-size: 13px; }
+  .verdict { display: inline-block; padding: 6px 16px; border-radius: 999px; font-weight: 600; margin: 16px 0; }
+  .verdict.ok { background: #dcfce7; color: #166534; }
+  .verdict.bad { background: #fee2e2; color: #991b1b; }
+  .cards { display: flex; gap: 12px; flex-wrap: wrap; margin: 16px 0 24px; }
+  .card { flex: 1; min-width: 140px; background: #f9fafb; border: 1px solid #e5e7eb;
+    border-radius: 10px; padding: 12px 16px; }
+  .card .k { color: #6b7280; font-size: 12px; }
+  .card .v { font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  table { width: 100%; border-collapse: collapse; margin: 12px 0 24px; font-size: 14px; }
+  th, td { padding: 9px 10px; border-bottom: 1px solid #e5e7eb; text-align: left; }
+  th { background: #f9fafb; font-weight: 600; }
+  td.num { font-variant-numeric: tabular-nums; }
+  .pass { color: #15803d; font-weight: 600; }
+  .fail { color: #b91c1c; font-weight: 600; }
+  .error { color: #7f1d1d; font-weight: 600; }
+  h2 { font-size: 17px; margin-top: 30px; border-left: 4px solid #3b82f6; padding-left: 10px; }
+  .hint { color: #6b7280; font-size: 12px; }
+  .warn-box { background: #fffbeb; border-left: 4px solid #f59e0b; padding: 12px 16px; font-size: 14px; }
+  .refs { font-size: 13px; padding-left: 22px; }
+  .refs li { margin-bottom: 8px; }
+  .ref-id { font-weight: 700; color: #1d4ed8; }
+  .ref-type { display: inline-block; background: #eef2ff; color: #3730a3; border-radius: 4px; padding: 0 6px; font-size: 11px; margin: 0 4px; }
+  footer { margin-top: 36px; color: #9ca3af; font-size: 12px; border-top: 1px solid #e5e7eb; padding-top: 12px; }
+  @media print { body { background: #fff; padding: 0; } .page { box-shadow: none; } }
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>渲染评估示例（合成数据）</h1>
+  <div class="meta">
+    生成时间 2026-11-22T17:30:46 · reconlint 0.1.0 · 渲染质量评估
+  </div>
+
+  
+    <div class="verdict ok">结论：合格</div>
+  
+
+  <div class="cards">
+    <div class="card"><div class="k">图像对</div><div class="v">3</div></div>
+    <div class="card"><div class="k">平均 PSNR（dB）</div>
+      <div class="v">39.85</div></div>
+    <div class="card"><div class="k">平均 SSIM</div>
+      <div class="v">0.9990</div></div>
+    <div class="card"><div class="k">平均 LPIPS</div>
+      <div class="v">—</div></div>
+    <div class="card"><div class="k">错误</div><div class="v">0</div></div>
+  </div>
+
+  <h2>阈值</h2>
+  <table>
+    <thead><tr><th>指标</th><th>本次值</th><th>阈值</th><th>判定</th></tr></thead>
+    <tbody>
+      <tr>
+        <td>平均 PSNR</td>
+        <td class="num">39.85 dB</td>
+        <td class="num">≥ 30.0 dB</td>
+        <td><span class="pass">通过</span></td>
+      </tr>
+      <tr>
+        <td>平均 SSIM</td>
+        <td class="num">0.9990</td>
+        <td class="num">≥ 0.9</td>
+        <td><span class="pass">通过</span></td>
+      </tr>
+      
+    </tbody>
+  </table>
+
+  <h2>逐图结果</h2>
+  <table>
+    <thead><tr><th>图像</th><th>PSNR</th><th>SSIM</th><th>LPIPS</th><th>状态</th></tr></thead>
+    <tbody>
+      
+      <tr>
+        <td>view01</td>
+        <td class="num">39.86 dB</td>
+        <td class="num">0.9990</td>
+        <td class="num">—</td>
+        <td><span class="pass">完成</span></td>
+      </tr>
+      
+      <tr>
+        <td>view02</td>
+        <td class="num">39.89 dB</td>
+        <td class="num">0.9990</td>
+        <td class="num">—</td>
+        <td><span class="pass">完成</span></td>
+      </tr>
+      
+      <tr>
+        <td>view03</td>
+        <td class="num">39.81 dB</td>
+        <td class="num">0.9990</td>
+        <td class="num">—</td>
+        <td><span class="pass">完成</span></td>
+      </tr>
+      
+    </tbody>
+  </table>
+
+  <h2>评价依据</h2>
+  <p class="hint">3DGS / NeRF 的新视角合成通常使用 PSNR、SSIM、LPIPS 评价。PSNR/SSIM 衡量图像相似度，LPIPS 衡量感知差异；三者都不能替代几何精度或法定验收。</p>
+  <table>
+    <thead><tr><th>指标</th><th>方法</th><th>引用</th></tr></thead>
+    <tbody>
+      
+      <tr>
+        <td>PSNR</td>
+        <td>均方误差的对数变换，越高越好</td>
+        <td><code>3DGS2023</code> <code>NeRF2020</code></td>
+      </tr>
+      
+      <tr>
+        <td>SSIM</td>
+        <td>结构相似度，越高越好</td>
+        <td><code>SSIM2004</code> <code>3DGS2023</code></td>
+      </tr>
+      
+      <tr>
+        <td>LPIPS</td>
+        <td>感知相似度，越低越好（可选依赖）</td>
+        <td><code>LPIPS2018</code> <code>3DGS2023</code></td>
+      </tr>
+      
+    </tbody>
+  </table>
+
+  <h2>参考文献</h2>
+  <ol class="refs">
+    
+    <li>
+      <span class="ref-id">[3DGS2023]</span>
+      <span class="ref-type">论文</span>
+      Kerbl, B., Kopanas, G., Leimkühler, T., &amp; Drettakis, G. (2023). 3D Gaussian Splatting for Real-Time Radiance Field Rendering. ACM Transactions on Graphics, 42(4).
+      <a href="https://repo-sam.inria.fr/fungraph/3d-gaussian-splatting/" target="_blank" rel="noopener">链接</a>
+      <div class="hint">3DGS 原始论文；常用 PSNR/SSIM/LPIPS 评价新视角合成。当前版本尚未内置这些指标。</div>
+    </li>
+    
+    <li>
+      <span class="ref-id">[NeRF2020]</span>
+      <span class="ref-type">论文</span>
+      Mildenhall, B., Srinivasan, P. P., Tancik, M., Barron, J. T., Ramamoorthi, R., &amp; Ng, R. (2020). NeRF: Representing Scenes as Neural Radiance Fields for View Synthesis. ECCV 2020.
+      <a href="https://arxiv.org/abs/2003.08934" target="_blank" rel="noopener">链接</a>
+      <div class="hint">NeRF 原始论文；新视角合成评价的常用基线。</div>
+    </li>
+    
+    <li>
+      <span class="ref-id">[SSIM2004]</span>
+      <span class="ref-type">论文</span>
+      Wang, Z., Bovik, A. C., Sheikh, H. R., &amp; Simoncelli, E. P. (2004). Image Quality Assessment: From Error Visibility to Structural Similarity. IEEE Transactions on Image Processing, 13(4), 600–612.
+      <a href="https://doi.org/10.1109/TIP.2003.819861" target="_blank" rel="noopener">链接</a>
+      <div class="hint">SSIM 指标；用于影像/渲染质量评价。</div>
+    </li>
+    
+    <li>
+      <span class="ref-id">[LPIPS2018]</span>
+      <span class="ref-type">论文</span>
+      Zhang, R., Isola, P., Efros, A. A., Shechtman, E., &amp; Wang, O. (2018). The Unreasonable Effectiveness of Deep Features as a Perceptual Metric. CVPR 2018.
+      <a href="https://arxiv.org/abs/1801.03924" target="_blank" rel="noopener">链接</a>
+      <div class="hint">LPIPS 感知相似度；用于渲染质量评价。</div>
+    </li>
+    
+  </ol>
+
+  <div class="warn-box">渲染指标受分辨率、曝光、色调映射和压缩影响。必须在同一渲染管线、同一分辨率、同一后处理下比较。PSNR/SSIM/LPIPS 衡量的是图像相似度，不等同于几何精度或法定验收。</div>
+
+  <footer>
+    本报告由 <a href="https://gitee.com/zhangliuhe/reconlint">ReconLint</a> 生成。
+    渲染指标必须在同一管线、同一分辨率下比较。
+  </footer>
+</div>
+</body>
+</html>
