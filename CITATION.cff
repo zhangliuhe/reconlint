@@ -1,0 +1,18 @@
+cff-version: 1.2.0
+message: "如果本工具对你的研究或项目有帮助，请引用。"
+title: "recon-qa: 无人机三维重建质量审计工具"
+abstract: "可复现地评估三维重建结果的精度、完整度、密度、分区与网格拓扑。"
+authors:
+  - family-names: "<你的姓>"
+    given-names: "<你的名>"
+    affiliation: "<可选>"
+version: 0.1.0
+date-released: 2026-11-22
+license: MIT
+repository-code: "https://github.com/<yourname>/recon-qa"
+keywords:
+  - photogrammetry
+  - drone
+  - 3d-reconstruction
+  - quality-assurance
+  - point-cloud

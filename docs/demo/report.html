@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>合成数据演示 - ReconQA 审计报告</title>
+<style>
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 32px;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+    color: #1f2937; background: #f3f4f6; line-height: 1.6;
+  }
+  .page { max-width: 980px; margin: 0 auto; background: #fff; border-radius: 12px; padding: 40px; box-shadow: 0 4px 24px rgba(0,0,0,.06); }
+  header { border-bottom: 2px solid #e5e7eb; padding-bottom: 16px; margin-bottom: 24px; }
+  h1 { margin: 0 0 8px; font-size: 24px; }
+  .meta { color: #6b7280; font-size: 13px; }
+  .verdict { display: inline-block; padding: 6px 16px; border-radius: 999px; font-weight: 600; margin: 16px 0; }
+  .verdict.ok { background: #dcfce7; color: #166534; }
+  .verdict.warn { background: #fef3c7; color: #92400e; }
+  .verdict.bad { background: #fee2e2; color: #991b1b; }
+  .summary { display: flex; gap: 16px; flex-wrap: wrap; margin: 16px 0 24px; }
+  .card { flex: 1; min-width: 160px; background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 10px; padding: 14px 16px; }
+  .card .k { color: #6b7280; font-size: 12px; }
+  .card .v { font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  table { width: 100%; border-collapse: collapse; margin: 12px 0 24px; font-size: 14px; }
+  th, td { padding: 9px 12px; border-bottom: 1px solid #e5e7eb; text-align: left; }
+  th { background: #f9fafb; font-weight: 600; }
+  td.num { font-variant-numeric: tabular-nums; }
+  .pass { color: #15803d; font-weight: 600; }
+  .fail { color: #b91c1c; font-weight: 600; }
+  h2 { font-size: 17px; margin-top: 30px; border-left: 4px solid #3b82f6; padding-left: 10px; }
+  h3 { font-size: 14px; margin: 18px 0 6px; color: #374151; }
+  .chart { border: 1px solid #e5e7eb; border-radius: 8px; padding: 12px; margin: 12px 0; }
+  .hint { color: #6b7280; font-size: 12px; margin-top: -4px; }
+  .notes { background: #f9fafb; border-left: 4px solid #3b82f6; padding: 12px 16px; font-size: 14px; }
+  .warn-box { background: #fffbeb; border-left: 4px solid #f59e0b; padding: 12px 16px; font-size: 14px; }
+  .warn-box ul, .notes ul { margin: 4px 0; padding-left: 20px; }
+  .refs { font-size: 13px; padding-left: 22px; }
+  .refs li { margin-bottom: 8px; }
+  .ref-id { font-weight: 700; color: #1d4ed8; }
+  .ref-type { display: inline-block; background: #eef2ff; color: #3730a3; border-radius: 4px; padding: 0 6px; font-size: 11px; margin: 0 4px; }
+  .refs a { color: #1d4ed8; text-decoration: none; }
+  code { background: #f3f4f6; padding: 1px 5px; border-radius: 4px; font-size: 12px; }
+  footer { margin-top: 40px; color: #9ca3af; font-size: 12px; border-top: 1px solid #e5e7eb; padding-top: 12px; }
+  @media print { body { background: #fff; padding: 0; } .page { box-shadow: none; } }
+</style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <h1>合成数据演示</h1>
+    <div class="meta">
+      ReconQA 审计报告 · 生成时间 2026-11-22T16:20:05 ·
+      工具版本 recon-qa 0.1.0
+    </div>
+  </header>
+
+  
+    <div class="verdict ok">结论：合格</div>
+  
+
+  <div class="summary">
+    <div class="card">
+      <div class="k">点云 RMSE（阈值 0.05 m）</div>
+      <div class="v">0.0174 m</div>
+    </div>
+    <div class="card">
+      <div class="k">完整度（下限 95.0%）</div>
+      <div class="v">97.97%</div>
+    </div>
+    
+    <div class="card">
+      <div class="k">包围盒重叠</div>
+      <div class="v">99.7%</div>
+    </div>
+  </div>
+
+  <h2>评价依据</h2>
+  <p class="hint">目前没有统一的“三维重建模型质量”行业标准。本报告采用“指标定义有公开文献/标准出处 + 阈值由合同或项目给定 + 默认值仅用于工程自检”的方式。以下引用说明指标如何定义、为什么合理，不构成对某项标准的合规声明。</p>
+
+  <h3>指标与方法出处</h3>
+  <table>
+    <thead><tr><th>指标</th><th>方法</th><th>引用</th></tr></thead>
+    <tbody>
+      
+      <tr>
+        <td>点云 RMSE（C2C）</td>
+        <td>结果点到参考点的最近邻距离，取 RMSE / MAE / P95 / Max</td>
+        <td>
+          <code>ISO19157</code> <code>ASPRS2014</code> <code>DTU2016</code> <code>Tanks2017</code>
+        </td>
+      </tr>
+      
+      <tr>
+        <td>完整度</td>
+        <td>参考点在容差内被结果覆盖的比例</td>
+        <td>
+          <code>ISO19157</code> <code>DTU2016</code> <code>ETH3D2017</code>
+        </td>
+      </tr>
+      
+      <tr>
+        <td>最大未覆盖距离</td>
+        <td>参考点到结果点的最大最近邻距离</td>
+        <td>
+          <code>ISO19157</code> <code>CloudCompare</code>
+        </td>
+      </tr>
+      
+      <tr>
+        <td>密度 / 配准</td>
+        <td>中位最近邻间距、包围盒 IoU</td>
+        <td>
+          <code>M3C2_2013</code> <code>CloudCompare</code>
+        </td>
+      </tr>
+      
+      <tr>
+        <td>分区统计</td>
+        <td>按空间网格分块统计精度与完整度，定位局部超限</td>
+        <td>
+          <code>ISO19157</code> <code>ASPRS2014</code>
+        </td>
+      </tr>
+      
+    </tbody>
+  </table>
+
+  <h3>参考文献</h3>
+  <ol class="refs">
+    
+    <li>
+      <span class="ref-id">[ISO19157]</span>
+      <span class="ref-type">国际标准</span>
+      ISO 19157-1:2023, Geographic information — Data quality — Part 1: General requirements. ISO, 2023.
+      
+      <div class="hint">定义完整性、位置精度、主题精度等数据质量元素；不规定具体限差。</div>
+    </li>
+    
+    <li>
+      <span class="ref-id">[ASPRS2014]</span>
+      <span class="ref-type">行业标准</span>
+      ASPRS Positional Accuracy Standards for Digital Geospatial Data, Edition 1, Version 1.0. American Society for Photogrammetry and Remote Sensing, 2014.
+      <a href="https://www.asprs.org/divisions-committees/professional-practice-division/positional-accuracy-standards" target="_blank" rel="noopener">链接</a>
+      <div class="hint">以 RMSE 为核心的位置精度分级方法；后续版本请核对现行有效版。</div>
+    </li>
+    
+    <li>
+      <span class="ref-id">[DTU2016]</span>
+      <span class="ref-type">论文</span>
+      Aanæs, H., Jensen, R. R., Vogiatzis, G., Tola, E., &amp; Dahl, A. B. (2016). Large-Scale Data for Multiple-View Stereopsis. International Journal of Computer Vision, 120(2), 153–168.
+      <a href="https://doi.org/10.1007/s11263-016-0902-9" target="_blank" rel="noopener">链接</a>
+      <div class="hint">MVS 基准；使用准确度（accuracy）与完整度（completeness）评价重建结果。</div>
+    </li>
+    
+    <li>
+      <span class="ref-id">[Tanks2017]</span>
+      <span class="ref-type">论文</span>
+      Knapitsch, A., Park, J., Zhou, Q.-Y., &amp; Koltun, V. (2017). Tanks and Temples: Benchmarking Large-Scale Scene Reconstruction. ACM Transactions on Graphics, 36(4), Article 78.
+      <a href="https://www.tanksandtemples.org/" target="_blank" rel="noopener">链接</a>
+      <div class="hint">大规模场景重建基准；使用 precision/recall/F-score 与完整度。</div>
+    </li>
+    
+    <li>
+      <span class="ref-id">[ETH3D2017]</span>
+      <span class="ref-type">论文</span>
+      Schöps, T., Schönberger, J. L., Galliani, S., Sattler, T., Schindler, K., Pollefeys, M., &amp; Geiger, A. (2017). A Multi-View Stereo Benchmark with High-Resolution Images and Multi-Camera Videos. CVPR 2017.
+      <a href="https://www.eth3d.net/" target="_blank" rel="noopener">链接</a>
+      <div class="hint">高分辨率 MVS 基准；强调准确度与完整度的联合评价。</div>
+    </li>
+    
+    <li>
+      <span class="ref-id">[CloudCompare]</span>
+      <span class="ref-type">软件文档</span>
+      CloudCompare Documentation: Cloud-to-Cloud Distance and Cloud-to-Mesh Distance. CloudCompare project.
+      <a href="https://www.cloudcompare.org/doc/wiki/index.php/Cloud-to-Cloud_Distance" target="_blank" rel="noopener">链接</a>
+      <div class="hint">C2C / C2M 距离计算的工程实现说明。</div>
+    </li>
+    
+    <li>
+      <span class="ref-id">[M3C2_2013]</span>
+      <span class="ref-type">论文</span>
+      Lague, D., Brodu, N., &amp; Leroux, J. (2013). Accurate 3D comparison of complex topography based on 3D point cloud analysis. ISPRS Journal of Photogrammetry and Remote Sensing, 82, 10–26.
+      <a href="https://doi.org/10.1016/j.isprsjprs.2013.04.009" target="_blank" rel="noopener">链接</a>
+      <div class="hint">M3C2 方法；用于降低点云密度差异对距离比较的影响。</div>
+    </li>
+    
+  </ol>
+
+  
+
+  <div class="warn-box">
+    上述引用说明指标的定义与方法学依据，不等同于对某项标准的合规声明；
+    验收限差仍以合同、技术设计书或项目约定为准。
+  </div>
+
+  <h2>判定依据</h2>
+  <table>
+    <tbody>
+      <tr><td>判定规则</td><td>合格：有效 RMSE ≤ RMSE 阈值 且 完整度 ≥ 完整度下限；不合格：有效 RMSE &gt; 2×RMSE 阈值 或 完整度 &lt; 0.8×完整度下限；其余：需复核。有效 RMSE 取点云、检查点（如有）、最差格（如启用）中的最大值。</td></tr>
+      <tr><td>依据类型</td><td><strong>工程默认</strong></td></tr>
+      <tr><td>标准 / 规范</td><td>未指定</td></tr>
+      <tr><td>合同 / 项目依据</td><td>未指定</td></tr>
+      <tr><td>数据范围</td><td>全量点云（未抽样）；分区 4×4（XY）</td></tr>
+      <tr><td>有效 RMSE</td><td class="num">0.0174 m</td></tr>
+    </tbody>
+  </table>
+
+  
+  <h3>有效 RMSE 的组成</h3>
+  <table>
+    <thead><tr><th>来源</th><th>数值</th></tr></thead>
+    <tbody>
+      
+      <tr>
+        <td>
+          点云 RMSE
+          
+        </td>
+        <td class="num">0.0174 m</td>
+      </tr>
+      
+    </tbody>
+  </table>
+  
+
+  <h3>阈值与来源</h3>
+  <table>
+    <thead><tr><th>阈值</th><th>本次值</th><th>来源</th></tr></thead>
+    <tbody>
+      <tr>
+        <td>RMSE 上限</td>
+        <td class="num">0.05 m</td>
+        <td>工程默认</td>
+      </tr>
+      <tr>
+        <td>完整度下限</td>
+        <td class="num">95.0%</td>
+        <td>工程默认</td>
+      </tr>
+      <tr>
+        <td>完整度容差</td>
+        <td class="num">0.05 m</td>
+        <td>工程默认</td>
+      </tr>
+      <tr>
+        <td>最差格 RMSE 阈值</td>
+        <td class="num">未启用</td>
+        <td>未启用</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="warn-box">本报告使用工程默认阈值，仅用于内部质量自检，不构成法定测绘成果验收。正式验收请提供合同或标准条款，并据此设置 RMSE 阈值与完整度下限。指标依赖参考数据的精度与完整性。</div>
+
+  <h2>核心指标</h2>
+  <table>
+    <thead><tr><th>指标</th><th>数值</th><th>阈值</th><th>判定</th></tr></thead>
+    <tbody>
+      
+      <tr>
+        <td>点云 RMSE</td>
+        <td class="num">0.0174 m</td>
+        <td class="num">0.05</td>
+        <td>
+          <span class="pass">通过</span>
+          
+        </td>
+      </tr>
+      
+      <tr>
+        <td>点云 MAE</td>
+        <td class="num">0.016 m</td>
+        <td class="num">—</td>
+        <td>
+          —
+          
+        </td>
+      </tr>
+      
+      <tr>
+        <td>距离 P95</td>
+        <td class="num">0.0278 m</td>
+        <td class="num">—</td>
+        <td>
+          —
+          
+        </td>
+      </tr>
+      
+      <tr>
+        <td>最大偏差</td>
+        <td class="num">0.0442 m</td>
+        <td class="num">—</td>
+        <td>
+          —
+          
+        </td>
+      </tr>
+      
+      <tr>
+        <td>完整度</td>
+        <td class="num">97.97 %</td>
+        <td class="num">95.0</td>
+        <td>
+          <span class="pass">通过</span>
+          
+        </td>
+      </tr>
+      
+      <tr>
+        <td>最大未覆盖距离</td>
+        <td class="num">1.2585 m</td>
+        <td class="num">—</td>
+        <td>
+          —
+          
+        </td>
+      </tr>
+      
+    </tbody>
+  </table>
+
+  <h2>距离分布</h2>
+  <div class="chart"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 170" width="100%" height="170" role="img" aria-label="距离分布直方图"><rect x="0" y="0" width="560" height="170" fill="#fafafa"/><rect x="1.0" y="141.3" width="26.0" height="4.7" fill="#3b82f6"/><rect x="29.0" y="117.9" width="26.0" height="28.1" fill="#3b82f6"/><rect x="57.0" y="79.2" width="26.0" height="66.8" fill="#3b82f6"/><rect x="85.0" y="41.8" width="26.0" height="104.2" fill="#3b82f6"/><rect x="113.0" y="12.2" width="26.0" height="133.8" fill="#3b82f6"/><rect x="141.0" y="10.0" width="26.0" height="136.0" fill="#3b82f6"/><rect x="169.0" y="12.0" width="26.0" height="134.0" fill="#3b82f6"/><rect x="197.0" y="33.2" width="26.0" height="112.8" fill="#3b82f6"/><rect x="225.0" y="67.2" width="26.0" height="78.8" fill="#3b82f6"/><rect x="253.0" y="87.5" width="26.0" height="58.5" fill="#3b82f6"/><rect x="281.0" y="112.3" width="26.0" height="33.7" fill="#3b82f6"/><rect x="309.0" y="126.8" width="26.0" height="19.2" fill="#3b82f6"/><rect x="337.0" y="137.3" width="26.0" height="8.7" fill="#3b82f6"/><rect x="365.0" y="142.4" width="26.0" height="3.6" fill="#3b82f6"/><rect x="393.0" y="144.4" width="26.0" height="1.6" fill="#3b82f6"/><rect x="421.0" y="144.9" width="26.0" height="1.1" fill="#3b82f6"/><rect x="449.0" y="145.2" width="26.0" height="0.8" fill="#3b82f6"/><rect x="477.0" y="146.0" width="26.0" height="0.0" fill="#3b82f6"/><rect x="505.0" y="146.0" width="26.0" height="0.0" fill="#3b82f6"/><rect x="533.0" y="146.0" width="26.0" height="0.0" fill="#3b82f6"/><line x1="533.3" y1="6" x2="533.3" y2="146" stroke="#dc2626" stroke-width="1.5" stroke-dasharray="4 3"/><text x="470.0" y="16" font-size="10" fill="#dc2626">容差 0.05 m</text><text x="4" y="164" font-size="10" fill="#555">0 m</text><text x="498" y="164" font-size="10" fill="#555">0.053 m</text></svg></div>
+  <div class="hint">
+    直方图为“结果点 → 参考点”的最近邻距离，用于衡量精度；
+    完整度是反方向“参考点 → 结果点”。两者不能互相替代。
+  </div>
+
+  
+  <h2>分区统计</h2>
+  <div class="hint">
+    按 XY 平面划分
+    4×4 网格；
+    只统计点数 ≥ 10 的格子。
+    全局 RMSE 达标，不代表每个格子都达标。
+  </div>
+
+  
+  <h3>最差格子（按 RMSE）</h3>
+  <table>
+    <thead>
+      <tr><th>格子 (x,y)</th><th>结果点数</th><th>参考点数</th><th>RMSE</th><th>P95</th><th>完整度</th></tr>
+    </thead>
+    <tbody>
+      
+      <tr>
+        <td>(2, 1)</td>
+        <td class="num">359</td>
+        <td class="num">369</td>
+        <td class="num">0.0177 m</td>
+        <td class="num">0.0273 m</td>
+        <td class="num">97.6%</td>
+      </tr>
+      
+      <tr>
+        <td>(1, 3)</td>
+        <td class="num">358</td>
+        <td class="num">365</td>
+        <td class="num">0.0177 m</td>
+        <td class="num">0.0277 m</td>
+        <td class="num">97.8%</td>
+      </tr>
+      
+      <tr>
+        <td>(1, 0)</td>
+        <td class="num">389</td>
+        <td class="num">400</td>
+        <td class="num">0.0176 m</td>
+        <td class="num">0.0287 m</td>
+        <td class="num">97.0%</td>
+      </tr>
+      
+      <tr>
+        <td>(0, 3)</td>
+        <td class="num">384</td>
+        <td class="num">396</td>
+        <td class="num">0.0176 m</td>
+        <td class="num">0.0283 m</td>
+        <td class="num">97.0%</td>
+      </tr>
+      
+      <tr>
+        <td>(2, 3)</td>
+        <td class="num">335</td>
+        <td class="num">339</td>
+        <td class="num">0.0175 m</td>
+        <td class="num">0.0275 m</td>
+        <td class="num">99.4%</td>
+      </tr>
+      
+    </tbody>
+  </table>
+  
+
+  
+  <h3>最差格子（按完整度）</h3>
+  <table>
+    <thead>
+      <tr><th>格子 (x,y)</th><th>参考点数</th><th>完整度</th><th>RMSE</th><th>最大未覆盖距离</th></tr>
+    </thead>
+    <tbody>
+      
+      <tr>
+        <td>(0, 3)</td>
+        <td class="num">396</td>
+        <td class="num">97.0%</td>
+        <td class="num">0.0176 m</td>
+        <td class="num">0.9257 m</td>
+      </tr>
+      
+      <tr>
+        <td>(1, 0)</td>
+        <td class="num">400</td>
+        <td class="num">97.0%</td>
+        <td class="num">0.0176 m</td>
+        <td class="num">1.1853 m</td>
+      </tr>
+      
+      <tr>
+        <td>(3, 3)</td>
+        <td class="num">380</td>
+        <td class="num">97.1%</td>
+        <td class="num">0.0174 m</td>
+        <td class="num">0.7638 m</td>
+      </tr>
+      
+      <tr>
+        <td>(2, 1)</td>
+        <td class="num">369</td>
+        <td class="num">97.6%</td>
+        <td class="num">0.0177 m</td>
+        <td class="num">1.2585 m</td>
+      </tr>
+      
+      <tr>
+        <td>(0, 1)</td>
+        <td class="num">333</td>
+        <td class="num">97.6%</td>
+        <td class="num">0.0174 m</td>
+        <td class="num">1.1491 m</td>
+      </tr>
+      
+    </tbody>
+  </table>
+  
+
+  <h2>误差热力图</h2>
+  
+  <h3>RMSE（越红越差）</h3>
+  <div class="chart"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 254 248" width="100%" height="248" role="img" aria-label="误差热力图"><rect x="0" y="0" width="254" height="248" fill="#ffffff"/><rect x="47" y="157" width="44" height="44" fill="rgb(181,202,44)" rx="2"><title>格 (0,0)：RMSE 0.0170 m，点数 379，P95 0.0278 m</title></rect><rect x="93" y="157" width="44" height="44" fill="rgb(186,202,43)" rx="2"><title>格 (1,0)：RMSE 0.0176 m，点数 389，P95 0.0287 m</title></rect><rect x="139" y="157" width="44" height="44" fill="rgb(183,202,44)" rx="2"><title>格 (2,0)：RMSE 0.0172 m，点数 370，P95 0.0270 m</title></rect><rect x="185" y="157" width="44" height="44" fill="rgb(184,202,43)" rx="2"><title>格 (3,0)：RMSE 0.0174 m，点数 370，P95 0.0277 m</title></rect><rect x="47" y="111" width="44" height="44" fill="rgb(184,202,43)" rx="2"><title>格 (0,1)：RMSE 0.0174 m，点数 324，P95 0.0275 m</title></rect><rect x="93" y="111" width="44" height="44" fill="rgb(183,202,44)" rx="2"><title>格 (1,1)：RMSE 0.0172 m，点数 328，P95 0.0274 m</title></rect><rect x="139" y="111" width="44" height="44" fill="rgb(187,202,42)" rx="2"><title>格 (2,1)：RMSE 0.0177 m，点数 359，P95 0.0273 m</title></rect><rect x="185" y="111" width="44" height="44" fill="rgb(182,202,44)" rx="2"><title>格 (3,1)：RMSE 0.0172 m，点数 393，P95 0.0286 m</title></rect><rect x="47" y="65" width="44" height="44" fill="rgb(183,202,44)" rx="2"><title>格 (0,2)：RMSE 0.0172 m，点数 407，P95 0.0288 m</title></rect><rect x="93" y="65" width="44" height="44" fill="rgb(185,202,43)" rx="2"><title>格 (1,2)：RMSE 0.0175 m，点数 388，P95 0.0274 m</title></rect><rect x="139" y="65" width="44" height="44" fill="rgb(184,202,43)" rx="2"><title>格 (2,2)：RMSE 0.0174 m，点数 371，P95 0.0285 m</title></rect><rect x="185" y="65" width="44" height="44" fill="rgb(181,202,44)" rx="2"><title>格 (3,2)：RMSE 0.0170 m，点数 353，P95 0.0274 m</title></rect><rect x="47" y="19" width="44" height="44" fill="rgb(186,202,43)" rx="2"><title>格 (0,3)：RMSE 0.0176 m，点数 384，P95 0.0283 m</title></rect><rect x="93" y="19" width="44" height="44" fill="rgb(187,202,42)" rx="2"><title>格 (1,3)：RMSE 0.0177 m，点数 358，P95 0.0277 m</title></rect><rect x="139" y="19" width="44" height="44" fill="rgb(185,202,43)" rx="2"><title>格 (2,3)：RMSE 0.0175 m，点数 335，P95 0.0275 m</title></rect><rect x="185" y="19" width="44" height="44" fill="rgb(184,202,43)" rx="2"><title>格 (3,3)：RMSE 0.0174 m，点数 370，P95 0.0272 m</title></rect><text x="46" y="222" font-size="11" fill="#374151">0 m</text><text x="136" y="222" font-size="11" fill="#374151">0.050 m</text><text x="246" y="222" font-size="11" fill="#dc2626">阈值 0.05 m</text><text x="132.0" y="240" font-size="11" fill="#6b7280">X</text><text x="12" y="110.0" font-size="11" fill="#6b7280">Y</text><rect x="232" y="18" width="12" height="14" fill="rgb(239,68,68)"/><rect x="232" y="34" width="12" height="14" fill="rgb(244,136,44)"/><rect x="232" y="50" width="12" height="14" fill="rgb(250,204,21)"/><rect x="232" y="66" width="12" height="14" fill="rgb(142,200,58)"/><rect x="232" y="82" width="12" height="14" fill="rgb(34,197,94)"/></svg></div>
+  
+  
+  <h3>完整度（越红越差）</h3>
+  <div class="chart"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 254 248" width="100%" height="248" role="img" aria-label="误差热力图"><rect x="0" y="0" width="254" height="248" fill="#ffffff"/><rect x="47" y="157" width="44" height="44" fill="rgb(42,197,91)" rx="2"><title>格 (0,0)：完整度 98.2%，点数 386</title></rect><rect x="93" y="157" width="44" height="44" fill="rgb(47,197,90)" rx="2"><title>格 (1,0)：完整度 97.0%，点数 400</title></rect><rect x="139" y="157" width="44" height="44" fill="rgb(44,197,91)" rx="2"><title>格 (2,0)：完整度 97.6%，点数 380</title></rect><rect x="185" y="157" width="44" height="44" fill="rgb(41,197,92)" rx="2"><title>格 (3,0)：完整度 98.4%，点数 375</title></rect><rect x="47" y="111" width="44" height="44" fill="rgb(44,197,90)" rx="2"><title>格 (0,1)：完整度 97.6%，点数 333</title></rect><rect x="93" y="111" width="44" height="44" fill="rgb(39,197,92)" rx="2"><title>格 (1,1)：完整度 98.8%，点数 330</title></rect><rect x="139" y="111" width="44" height="44" fill="rgb(45,197,90)" rx="2"><title>格 (2,1)：完整度 97.6%，点数 369</title></rect><rect x="185" y="111" width="44" height="44" fill="rgb(43,197,91)" rx="2"><title>格 (3,1)：完整度 98.0%，点数 401</title></rect><rect x="47" y="65" width="44" height="44" fill="rgb(41,197,92)" rx="2"><title>格 (0,2)：完整度 98.3%，点数 413</title></rect><rect x="93" y="65" width="44" height="44" fill="rgb(39,197,92)" rx="2"><title>格 (1,2)：完整度 98.7%，点数 394</title></rect><rect x="139" y="65" width="44" height="44" fill="rgb(44,197,91)" rx="2"><title>格 (2,2)：完整度 97.6%，点数 381</title></rect><rect x="185" y="65" width="44" height="44" fill="rgb(40,197,92)" rx="2"><title>格 (3,2)：完整度 98.6%，点数 358</title></rect><rect x="47" y="19" width="44" height="44" fill="rgb(47,197,90)" rx="2"><title>格 (0,3)：完整度 97.0%，点数 396</title></rect><rect x="93" y="19" width="44" height="44" fill="rgb(43,197,91)" rx="2"><title>格 (1,3)：完整度 97.8%，点数 365</title></rect><rect x="139" y="19" width="44" height="44" fill="rgb(37,197,93)" rx="2"><title>格 (2,3)：完整度 99.4%，点数 339</title></rect><rect x="185" y="19" width="44" height="44" fill="rgb(47,197,90)" rx="2"><title>格 (3,3)：完整度 97.1%，点数 380</title></rect><text x="46" y="222" font-size="11" fill="#374151">完整度 低 → 高</text><text x="132.0" y="240" font-size="11" fill="#6b7280">X</text><text x="12" y="110.0" font-size="11" fill="#6b7280">Y</text><rect x="232" y="18" width="12" height="14" fill="rgb(239,68,68)"/><rect x="232" y="34" width="12" height="14" fill="rgb(244,136,44)"/><rect x="232" y="50" width="12" height="14" fill="rgb(250,204,21)"/><rect x="232" y="66" width="12" height="14" fill="rgb(142,200,58)"/><rect x="232" y="82" width="12" height="14" fill="rgb(34,197,94)"/></svg></div>
+  
+  <div class="hint">
+    热力图用于发现“全局达标、局部超限”的情况。
+    悬停格子可查看具体数值；空格表示该格点数不足。
+  </div>
+  
+
+  <h2>数据与密度</h2>
+  <table>
+    <tbody>
+      <tr><td>结果点云点数</td><td class="num">5878</td></tr>
+      <tr><td>参考点云点数</td><td class="num">6000</td></tr>
+      <tr><td>结果点云中位间距</td><td class="num">0.6194 m</td></tr>
+      <tr><td>参考点云中位间距</td><td class="num">0.6157 m</td></tr>
+      <tr><td>完整度容差</td><td class="num">0.05 m</td></tr>
+      <tr><td>坐标系（CRS）</td><td>未指定</td></tr>
+      <tr><td>单位</td><td>m</td></tr>
+      
+    </tbody>
+  </table>
+
+  
+
+  
+
+  
+  <h2>警告</h2>
+  <div class="warn-box">
+    <ul><li>参考点云中位间距 0.6157 m 大于完整度容差 0.05 m，精度与完整度可能被低估，建议先统一密度或更换参考数据。</li><li>结果点云中位间距 0.6194 m 大于完整度容差 0.05 m，完整度可能天然偏低，建议降采样参考或使用点云到网格（C2M）评估。</li></ul>
+  </div>
+  
+
+  
+  <h2>建议</h2>
+  <div class="notes">
+    <ul><li>完整度 98.0%，容差 0.05 m。重点检查弱纹理区、遮挡区、水面与反光面的影像覆盖和重叠度。</li></ul>
+  </div>
+  
+
+  <h2>输入文件</h2>
+  <table>
+    <thead><tr><th>用途</th><th>文件名</th><th>大小</th><th>SHA256（前 12 位）</th></tr></thead>
+    <tbody>
+      
+      <tr>
+        <td>重建结果</td>
+        <td>result.ply</td>
+        <td class="num">0.16 MB</td>
+        <td><code>052556c3e84b</code></td>
+      </tr>
+      
+      <tr>
+        <td>参考点云</td>
+        <td>reference.ply</td>
+        <td class="num">0.16 MB</td>
+        <td><code>51f39a0c527c</code></td>
+      </tr>
+      
+    </tbody>
+  </table>
+  <div class="hint">报告不记录绝对路径；完整哈希见 metrics.json。</div>
+
+  <footer>
+    本报告由 recon-qa 生成，指标定义见 docs/metrics.md。
+    结论基于本次抽检数据与给定阈值，不等同于法定测绘成果验收。
+  </footer>
+</div>
+</body>
+</html>

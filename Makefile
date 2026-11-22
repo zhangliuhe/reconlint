@@ -1,4 +1,4 @@
-.PHONY: setup test demo lint docker-build docker-demo clean
+.PHONY: setup test demo lint pages docker-build docker-demo clean
 
 setup:
 	uv venv
@@ -12,6 +12,10 @@ lint:
 
 demo:
 	.venv/bin/recon-qa demo --out-dir demo_out
+
+pages:
+	.venv/bin/recon-qa demo --out-dir docs/demo
+	@echo "已生成 docs/demo/report.html"
 
 docker-build:
 	docker build -t recon-qa:dev .

@@ -33,6 +33,10 @@ report.html
 metrics.json
 gcp_report.json
 
+# 例外：公开 demo 报告需要提交
+!docs/demo/report.html
+!docs/demo/metrics.json
+
 # 系统
 .DS_Store
 .idea/

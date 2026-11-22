@@ -1,0 +1,433 @@
+{
+  "verdict": "合格",
+  "max_rmse": 0.05,
+  "min_completeness": 0.95,
+  "tolerance": 0.05,
+  "accuracy": {
+    "count": 5878,
+    "rmse": 0.0173694187366934,
+    "mae": 0.01601938590242771,
+    "p95": 0.02784094911252378,
+    "max": 0.04424011755183247
+  },
+  "completeness": {
+    "reference_points": 6000,
+    "covered_points": 5878,
+    "completeness": 0.9796666666666667,
+    "tolerance": 0.05,
+    "p95_gap": 0.029639180176307497,
+    "max_gap": 1.2585093326713945
+  },
+  "density": {
+    "result": {
+      "median": 0.6194257721581184,
+      "p95": 1.019533454689212,
+      "sample": 5878
+    },
+    "reference": {
+      "median": 0.6157242883961948,
+      "p95": 1.0150300076619458,
+      "sample": 6000
+    },
+    "overlap": 0.9971036108388562
+  },
+  "gcp": null,
+  "mesh": null,
+  "texture": null,
+  "partitions": {
+    "axis": "xy",
+    "grid": 4,
+    "min_cell_points": 10,
+    "extent": {
+      "min": [
+        0.001013,
+        0.002498
+      ],
+      "max": [
+        19.99954,
+        19.987801
+      ]
+    },
+    "cells": [
+      {
+        "ix": 0,
+        "iy": 0,
+        "result_points": 379,
+        "reference_points": 386,
+        "rmse": 0.017016329074184874,
+        "mae": 0.01565024163845585,
+        "p95": 0.02777019082774559,
+        "max": 0.03941654184476343,
+        "completeness": 0.9818652849740933,
+        "max_gap": 1.0827966649440692
+      },
+      {
+        "ix": 1,
+        "iy": 0,
+        "result_points": 389,
+        "reference_points": 400,
+        "rmse": 0.01758838075911218,
+        "mae": 0.016143397882741224,
+        "p95": 0.028690742368552142,
+        "max": 0.038691379582538064,
+        "completeness": 0.97,
+        "max_gap": 1.1852866006198675
+      },
+      {
+        "ix": 2,
+        "iy": 0,
+        "result_points": 370,
+        "reference_points": 380,
+        "rmse": 0.017191576043657675,
+        "mae": 0.015835004373688365,
+        "p95": 0.02697221193203448,
+        "max": 0.04010840201254612,
+        "completeness": 0.9763157894736842,
+        "max_gap": 0.9711973547873792
+      },
+      {
+        "ix": 3,
+        "iy": 0,
+        "result_points": 370,
+        "reference_points": 375,
+        "rmse": 0.017353634410522012,
+        "mae": 0.015925996475747398,
+        "p95": 0.02774266060029829,
+        "max": 0.03911659966050168,
+        "completeness": 0.984,
+        "max_gap": 1.0913443123134885
+      },
+      {
+        "ix": 0,
+        "iy": 1,
+        "result_points": 324,
+        "reference_points": 333,
+        "rmse": 0.01736303250194449,
+        "mae": 0.01603012442199482,
+        "p95": 0.027543432858400215,
+        "max": 0.04248740435705616,
+        "completeness": 0.975975975975976,
+        "max_gap": 1.1491067045409655
+      },
+      {
+        "ix": 1,
+        "iy": 1,
+        "result_points": 328,
+        "reference_points": 330,
+        "rmse": 0.017208528935353715,
+        "mae": 0.01585168649472417,
+        "p95": 0.027379206252607226,
+        "max": 0.042617120820159365,
+        "completeness": 0.9878787878787879,
+        "max_gap": 0.7248016053590121
+      },
+      {
+        "ix": 2,
+        "iy": 1,
+        "result_points": 359,
+        "reference_points": 369,
+        "rmse": 0.017749305313252757,
+        "mae": 0.016271535814104093,
+        "p95": 0.027317497572039225,
+        "max": 0.04424011755183247,
+        "completeness": 0.975609756097561,
+        "max_gap": 1.2585093326713945
+      },
+      {
+        "ix": 3,
+        "iy": 1,
+        "result_points": 393,
+        "reference_points": 401,
+        "rmse": 0.017163460972208666,
+        "mae": 0.015714046022362208,
+        "p95": 0.028570819240343378,
+        "max": 0.03679042432481614,
+        "completeness": 0.9800498753117207,
+        "max_gap": 1.0171899496868801
+      },
+      {
+        "ix": 0,
+        "iy": 2,
+        "result_points": 407,
+        "reference_points": 413,
+        "rmse": 0.017221849807401563,
+        "mae": 0.0157699015671465,
+        "p95": 0.028816622647826116,
+        "max": 0.035813551708815665,
+        "completeness": 0.9830508474576272,
+        "max_gap": 1.0222999780000994
+      },
+      {
+        "ix": 1,
+        "iy": 2,
+        "result_points": 388,
+        "reference_points": 394,
+        "rmse": 0.017507270777370375,
+        "mae": 0.016307696230951033,
+        "p95": 0.027410798563031857,
+        "max": 0.040912510482736524,
+        "completeness": 0.9873096446700508,
+        "max_gap": 0.9906169677387939
+      },
+      {
+        "ix": 2,
+        "iy": 2,
+        "result_points": 371,
+        "reference_points": 381,
+        "rmse": 0.0173914921987038,
+        "mae": 0.016033239193873047,
+        "p95": 0.028473424854300294,
+        "max": 0.03641601721770197,
+        "completeness": 0.9763779527559056,
+        "max_gap": 1.1357180097123585
+      },
+      {
+        "ix": 3,
+        "iy": 2,
+        "result_points": 353,
+        "reference_points": 358,
+        "rmse": 0.016967125841381613,
+        "mae": 0.015620187194165034,
+        "p95": 0.027358358867008103,
+        "max": 0.03938129166241454,
+        "completeness": 0.9860335195530726,
+        "max_gap": 0.8763448857829893
+      },
+      {
+        "ix": 0,
+        "iy": 3,
+        "result_points": 384,
+        "reference_points": 396,
+        "rmse": 0.017561039109242747,
+        "mae": 0.016349585483376252,
+        "p95": 0.02826750448699322,
+        "max": 0.03618309619145329,
+        "completeness": 0.9696969696969697,
+        "max_gap": 0.9256899350306237
+      },
+      {
+        "ix": 1,
+        "iy": 3,
+        "result_points": 358,
+        "reference_points": 365,
+        "rmse": 0.017691209139604574,
+        "mae": 0.016443922394109408,
+        "p95": 0.027702299203759256,
+        "max": 0.03664798334151657,
+        "completeness": 0.9780821917808219,
+        "max_gap": 0.7892964266047329
+      },
+      {
+        "ix": 2,
+        "iy": 3,
+        "result_points": 335,
+        "reference_points": 339,
+        "rmse": 0.01752686923205671,
+        "mae": 0.016237474882774206,
+        "p95": 0.02745419070448222,
+        "max": 0.04048916220422519,
+        "completeness": 0.9941002949852508,
+        "max_gap": 0.5783570409150385
+      },
+      {
+        "ix": 3,
+        "iy": 3,
+        "result_points": 370,
+        "reference_points": 380,
+        "rmse": 0.01739716160664046,
+        "mae": 0.016151969490346953,
+        "p95": 0.027238781838705897,
+        "max": 0.04039970525882497,
+        "completeness": 0.9710526315789474,
+        "max_gap": 0.7638129445420518
+      }
+    ],
+    "worst_rmse": {
+      "ix": 2,
+      "iy": 1,
+      "result_points": 359,
+      "reference_points": 369,
+      "rmse": 0.017749305313252757,
+      "mae": 0.016271535814104093,
+      "p95": 0.027317497572039225,
+      "max": 0.04424011755183247,
+      "completeness": 0.975609756097561,
+      "max_gap": 1.2585093326713945
+    },
+    "worst_completeness": {
+      "ix": 0,
+      "iy": 3,
+      "result_points": 384,
+      "reference_points": 396,
+      "rmse": 0.017561039109242747,
+      "mae": 0.016349585483376252,
+      "p95": 0.02826750448699322,
+      "max": 0.03618309619145329,
+      "completeness": 0.9696969696969697,
+      "max_gap": 0.9256899350306237
+    },
+    "summary": {
+      "cells": 16,
+      "cells_with_rmse": 16,
+      "max_cell_rmse": 0.017749305313252757,
+      "min_cell_completeness": 0.9696969696969697
+    }
+  },
+  "files": [
+    {
+      "role": "重建结果",
+      "name": "result.ply",
+      "size": 167672,
+      "sha256": "052556c3e84b7098874dacdb5ae6facfa0ada6d2bcab61cefd547a717752b235"
+    },
+    {
+      "role": "参考点云",
+      "name": "reference.ply",
+      "size": 171138,
+      "sha256": "51f39a0c527c67abf163378c63d9ca7794a50778f8919cb8d5037fa7fd31b1b2"
+    }
+  ],
+  "metadata": {
+    "tool": "recon-qa",
+    "version": "0.1.0",
+    "generated_at": "2026-11-22T16:20:05",
+    "command": ".venv/bin/recon-qa demo --out-dir docs/demo",
+    "crs": "未指定",
+    "units": "m",
+    "voxel_size": null,
+    "min_points": 3,
+    "grid": 4,
+    "heatmap_axis": "xy",
+    "max_cell_rmse": null
+  },
+  "point_counts": {
+    "result": 5878,
+    "reference": 6000,
+    "gcp": 0
+  },
+  "basis": {
+    "standard": "未指定",
+    "contract": "未指定",
+    "threshold_source": "工程默认",
+    "threshold_sources": {
+      "tolerance": "工程默认",
+      "max_rmse": "工程默认",
+      "min_completeness": "工程默认",
+      "max_cell_rmse": "未启用"
+    },
+    "rule": "合格：有效 RMSE ≤ RMSE 阈值 且 完整度 ≥ 完整度下限；不合格：有效 RMSE > 2×RMSE 阈值 或 完整度 < 0.8×完整度下限；其余：需复核。有效 RMSE 取点云、检查点（如有）、最差格（如启用）中的最大值。",
+    "effective_rmse": 0.0173694187366934,
+    "effective_components": {
+      "point_cloud_rmse": 0.0173694187366934
+    },
+    "sampling": "全量点云（未抽样）；分区 4×4（XY）",
+    "disclaimer": "本报告使用工程默认阈值，仅用于内部质量自检，不构成法定测绘成果验收。正式验收请提供合同或标准条款，并据此设置 RMSE 阈值与完整度下限。指标依赖参考数据的精度与完整性。"
+  },
+  "evaluation_basis": {
+    "statement": "目前没有统一的“三维重建模型质量”行业标准。本报告采用“指标定义有公开文献/标准出处 + 阈值由合同或项目给定 + 默认值仅用于工程自检”的方式。以下引用说明指标如何定义、为什么合理，不构成对某项标准的合规声明。",
+    "metric_refs": [
+      {
+        "metric": "点云 RMSE（C2C）",
+        "method": "结果点到参考点的最近邻距离，取 RMSE / MAE / P95 / Max",
+        "refs": [
+          "ISO19157",
+          "ASPRS2014",
+          "DTU2016",
+          "Tanks2017"
+        ]
+      },
+      {
+        "metric": "完整度",
+        "method": "参考点在容差内被结果覆盖的比例",
+        "refs": [
+          "ISO19157",
+          "DTU2016",
+          "ETH3D2017"
+        ]
+      },
+      {
+        "metric": "最大未覆盖距离",
+        "method": "参考点到结果点的最大最近邻距离",
+        "refs": [
+          "ISO19157",
+          "CloudCompare"
+        ]
+      },
+      {
+        "metric": "密度 / 配准",
+        "method": "中位最近邻间距、包围盒 IoU",
+        "refs": [
+          "M3C2_2013",
+          "CloudCompare"
+        ]
+      },
+      {
+        "metric": "分区统计",
+        "method": "按空间网格分块统计精度与完整度，定位局部超限",
+        "refs": [
+          "ISO19157",
+          "ASPRS2014"
+        ]
+      }
+    ],
+    "references": [
+      {
+        "id": "ISO19157",
+        "type": "国际标准",
+        "citation": "ISO 19157-1:2023, Geographic information — Data quality — Part 1: General requirements. ISO, 2023.",
+        "url": "",
+        "note": "定义完整性、位置精度、主题精度等数据质量元素；不规定具体限差。"
+      },
+      {
+        "id": "ASPRS2014",
+        "type": "行业标准",
+        "citation": "ASPRS Positional Accuracy Standards for Digital Geospatial Data, Edition 1, Version 1.0. American Society for Photogrammetry and Remote Sensing, 2014.",
+        "url": "https://www.asprs.org/divisions-committees/professional-practice-division/positional-accuracy-standards",
+        "note": "以 RMSE 为核心的位置精度分级方法；后续版本请核对现行有效版。"
+      },
+      {
+        "id": "DTU2016",
+        "type": "论文",
+        "citation": "Aanæs, H., Jensen, R. R., Vogiatzis, G., Tola, E., & Dahl, A. B. (2016). Large-Scale Data for Multiple-View Stereopsis. International Journal of Computer Vision, 120(2), 153–168.",
+        "url": "https://doi.org/10.1007/s11263-016-0902-9",
+        "note": "MVS 基准；使用准确度（accuracy）与完整度（completeness）评价重建结果。"
+      },
+      {
+        "id": "Tanks2017",
+        "type": "论文",
+        "citation": "Knapitsch, A., Park, J., Zhou, Q.-Y., & Koltun, V. (2017). Tanks and Temples: Benchmarking Large-Scale Scene Reconstruction. ACM Transactions on Graphics, 36(4), Article 78.",
+        "url": "https://www.tanksandtemples.org/",
+        "note": "大规模场景重建基准；使用 precision/recall/F-score 与完整度。"
+      },
+      {
+        "id": "ETH3D2017",
+        "type": "论文",
+        "citation": "Schöps, T., Schönberger, J. L., Galliani, S., Sattler, T., Schindler, K., Pollefeys, M., & Geiger, A. (2017). A Multi-View Stereo Benchmark with High-Resolution Images and Multi-Camera Videos. CVPR 2017.",
+        "url": "https://www.eth3d.net/",
+        "note": "高分辨率 MVS 基准；强调准确度与完整度的联合评价。"
+      },
+      {
+        "id": "CloudCompare",
+        "type": "软件文档",
+        "citation": "CloudCompare Documentation: Cloud-to-Cloud Distance and Cloud-to-Mesh Distance. CloudCompare project.",
+        "url": "https://www.cloudcompare.org/doc/wiki/index.php/Cloud-to-Cloud_Distance",
+        "note": "C2C / C2M 距离计算的工程实现说明。"
+      },
+      {
+        "id": "M3C2_2013",
+        "type": "论文",
+        "citation": "Lague, D., Brodu, N., & Leroux, J. (2013). Accurate 3D comparison of complex topography based on 3D point cloud analysis. ISPRS Journal of Photogrammetry and Remote Sensing, 82, 10–26.",
+        "url": "https://doi.org/10.1016/j.isprsjprs.2013.04.009",
+        "note": "M3C2 方法；用于降低点云密度差异对距离比较的影响。"
+      }
+    ],
+    "extra": []
+  },
+  "warnings": [
+    "参考点云中位间距 0.6157 m 大于完整度容差 0.05 m，精度与完整度可能被低估，建议先统一密度或更换参考数据。",
+    "结果点云中位间距 0.6194 m 大于完整度容差 0.05 m，完整度可能天然偏低，建议降采样参考或使用点云到网格（C2M）评估。"
+  ],
+  "notes": [
+    "完整度 98.0%，容差 0.05 m。重点检查弱纹理区、遮挡区、水面与反光面的影像覆盖和重叠度。"
+  ]
+}

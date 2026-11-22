@@ -15,6 +15,7 @@ import numpy as np
 from click.core import ParameterSource
 
 from . import __version__
+from .batch import run_batch
 from .constants import (
     EXIT_ERROR,
     EXIT_USAGE,
@@ -302,6 +303,55 @@ def demo(out_dir: str) -> None:
         )
         click.echo(f"演示完成：{out / 'report.html'}")
         click.echo(f"结论：{audit_result.verdict}")
+
+    _run_guarded(_work)
+
+
+@main.command()
+@click.option("--manifest", required=True, type=click.Path(exists=True), help="JSON 或 CSV 任务清单")
+@click.option("--out", default="batch_out", show_default=True, help="汇总输出目录")
+@click.option("--tol", default=0.05, show_default=True, type=float, help="默认完整度容差（米）")
+@click.option("--max-rmse", default=None, type=float, help="默认 RMSE 阈值（米），不填等于 --tol")
+@click.option("--min-completeness", default=0.95, show_default=True, type=click.FloatRange(0, 1), help="默认完整度下限")
+@click.option("--grid", default=4, show_default=True, type=int, help="分区网格数（0 关闭）")
+@click.option("--heatmap-axis", default="xy", show_default=True, type=click.Choice(["xy", "xz", "yz"]), help="热力图投影轴")
+@click.option("--min-points", default=100, show_default=True, type=int, help="每个任务的最小点数")
+@click.option("--strict", is_flag=True, help="严格模式：需复核也返回失败")
+def batch(
+    manifest: str,
+    out: str,
+    tol: float,
+    max_rmse: float | None,
+    min_completeness: float,
+    grid: int,
+    heatmap_axis: str,
+    min_points: int,
+    strict: bool,
+) -> None:
+    """批量审计多个数据集，输出汇总报告、CSV 与趋势图。"""
+
+    def _work() -> None:
+        summary, code = run_batch(
+            manifest_path=manifest,
+            out_dir=out,
+            defaults={
+                "tol": tol,
+                "max_rmse": max_rmse,
+                "min_completeness": min_completeness,
+                "grid": grid,
+                "heatmap_axis": heatmap_axis,
+                "min_points": min_points,
+            },
+            strict=strict,
+        )
+        counts = summary["counts"]
+        click.echo(f"总体结论：{summary['overall']}")
+        click.echo(
+            f"任务：{counts['total']}（合格 {counts['pass']} / "
+            f"需复核 {counts['review']} / 不合格 {counts['fail']} / 错误 {counts['error']}）"
+        )
+        click.echo(f"汇总：{Path(out) / 'summary.html'}")
+        raise SystemExit(code)
 
     _run_guarded(_work)
 

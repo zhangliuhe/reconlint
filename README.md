@@ -5,6 +5,8 @@
 ![Python](https://img.shields.io/badge/python-3.10%2B-blue)
 ![License](https://img.shields.io/badge/license-MIT-green)
 
+> 在线示例报告：`https://<yourname>.github.io/recon-qa/`（开启 GitHub Pages 后生效）
+
 ---
 
 ## 它解决什么问题
@@ -19,6 +21,7 @@
 - **完整度**：参考点云在容差内被覆盖的比例、最大未覆盖距离
 - **密度与配准**：中位点间距、包围盒重叠，提前发现“点太稀/坐标系错位”
 - **分区统计与热力图**：按 XY/XZ/YZ 切网格，找出“全局达标、局部超限”
+- **批量与趋势**：一次跑多个数据集，输出汇总表与趋势图
 - **网格**：三角面数、顶点数、封闭性、连通分量（可选）
 - **证据**：工具版本、运行命令、文件 SHA256、CRS、单位、点数
 - **判定依据**：规则、阈值来源、标准/合同、有效 RMSE 组成，全部写进报告
@@ -153,6 +156,15 @@ recon-qa audit \
 
 全局 RMSE 达标但某一格超限时，会判“不合格”，并在报告里标出最差格。
 
+## 批量与趋势
+
+```bash
+recon-qa batch --manifest jobs.json --out batch_out --grid 4
+```
+
+输出 `summary.html`、`summary.csv`、`summary.json` 和逐任务报告。
+适合月度回归、多项目验收、版本对比。详见 [docs/batch.md](docs/batch.md)。
+
 ## 检查点
 
 ```bash
@@ -202,6 +214,7 @@ QA 指标不需要 GPU。
 | 命令 | 作用 |
 |---|---|
 | `recon-qa audit` | 完整审计，出 HTML + JSON |
+| `recon-qa batch` | 批量审计，出汇总表 + 趋势图 |
 | `recon-qa gcp` | 检查点 RMSE |
 | `recon-qa texture` | 纹理清晰度 |
 | `recon-qa demo` | 合成数据自检 |
