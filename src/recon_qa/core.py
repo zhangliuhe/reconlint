@@ -20,6 +20,7 @@ from .metrics.distance import nearest_distances, nearest_neighbor_spacing
 from .metrics.mesh import mesh_stats
 from .models import AuditResult
 from .partition import partition_stats
+from .references import build_evaluation_basis
 
 EPS = 1e-9
 
@@ -178,6 +179,7 @@ def run_audit(
     standard: str = "未指定",
     contract_basis: str = "未指定",
     threshold_sources: dict | None = None,
+    extra_evidence: list[str] | None = None,
 ) -> tuple[AuditResult, np.ndarray]:
     if not math.isfinite(tolerance) or tolerance <= 0:
         raise DataError("完整度容差必须是大于 0 的有限数")
@@ -332,6 +334,13 @@ def run_audit(
         "sampling": sampling,
         "disclaimer": disclaimer,
     }
+
+    evaluation_basis = build_evaluation_basis(
+        has_gcp=gcp is not None,
+        has_mesh=bool(mesh and mesh.get("available")),
+        has_partitions=partitions is not None,
+        extra=list(extra_evidence or []),
+    )
     warnings = build_warnings(
         rmse=accuracy["rmse"],
         completeness=completeness["completeness"],
@@ -422,6 +431,7 @@ def run_audit(
             "gcp": int(gcp["count"]) if gcp else 0,
         },
         basis=basis,
+        evaluation_basis=evaluation_basis,
         warnings=warnings,
         notes=notes,
     )

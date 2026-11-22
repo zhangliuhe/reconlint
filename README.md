@@ -22,6 +22,7 @@
 - **网格**：三角面数、顶点数、封闭性、连通分量（可选）
 - **证据**：工具版本、运行命令、文件 SHA256、CRS、单位、点数
 - **判定依据**：规则、阈值来源、标准/合同、有效 RMSE 组成，全部写进报告
+- **评价依据**：每个指标对应的论文/标准/软件/厂商文档，可追加项目依据
 - **报告**：单文件 HTML，可直接发给客户
 
 ## 快速开始
@@ -69,6 +70,34 @@ recon-qa audit \
 
 > 关键：**崩溃 ≠ 不合格，更 ≠ 通过。** `recon-qa-delivery/scripts/qc_gate.py` 按这个契约做闸门。
 
+## 评价依据
+
+报告会为每个指标给出“为什么这么评”的出处：
+
+| 指标 | 方法 | 主要引用 |
+|---|---|---|
+| 点云 RMSE | 最近邻距离 + RMSE | ISO 19157、ASPRS 2014、DTU MVS、Tanks and Temples |
+| 检查点 RMSE | 对应点坐标差 | ASPRS 2014、NSSDA、GB/T 24356 |
+| 完整度 | 参考点覆盖率 | ISO 19157、DTU、ETH3D |
+| 密度/配准 | 中位间距、包围盒 IoU | M3C2、CloudCompare |
+| 分区统计 | 空间分块 | ISO 19157、ASPRS |
+| 网格拓扑 | watertight / euler | trimesh |
+| 纹理清晰度 | Laplacian 方差 | Pech-Pacheco et al. 2000 |
+
+```bash
+recon-qa references          # 查看内置依据库
+recon-qa references --json-output
+
+recon-qa audit ... \
+  --evidence "DJI Terra 用户手册 v4.0 (2024)，精度章节" \
+  --evidence "项目技术设计书 3.2 节"
+```
+
+**评价依据 ≠ 判定依据**：
+
+- **评价依据**回答“这些指标凭什么能代表模型好坏”
+- **判定依据**回答“这次用什么阈值、谁定的、怎么判”
+
 ## 判定依据
 
 报告里会单独列出“判定依据”，包含：
@@ -109,6 +138,7 @@ recon-qa audit \
 | `--max-cell-rmse` | 最差格 RMSE 阈值（米） | 不启用 |
 | `--standard` | 引用的标准/规范 | `未指定` |
 | `--basis` | 合同/项目依据 | `未指定` |
+| `--evidence` | 补充评价依据，可重复 | — |
 | `--strict` | 需复核也返回失败 | 关 |
 
 **局部超限**：

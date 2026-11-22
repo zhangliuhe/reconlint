@@ -259,3 +259,68 @@ def test_report_declares_custom_basis(tmp_path):
     html = out.read_text(encoding="utf-8")
     assert "CH/Z 3003-2010" in html
     assert "合同第 5.2 条" in html
+
+
+def test_references_command_lists_builtin_sources():
+    res = _invoke(["references"])
+    assert res.exit_code == 0, res.output
+    assert "ISO19157" in res.output
+    assert "3DGS2023" in res.output
+    assert "论文" in res.output
+
+
+def test_references_json_output():
+    res = _invoke(["references", "--json-output"])
+    assert res.exit_code == 0, res.output
+    data = json.loads(res.output)
+    assert any(item["id"] == "ASPRS2014" for item in data)
+
+
+def test_report_contains_evaluation_basis(tmp_path):
+    result, reference = _make_pair(tmp_path)
+    out = tmp_path / "report.html"
+    res = _invoke(
+        [
+            "audit",
+            "--result", str(result),
+            "--reference", str(reference),
+            "--out", str(out),
+        ]
+    )
+    assert res.exit_code == 0, res.output
+    data = json.loads((tmp_path / "metrics.json").read_text(encoding="utf-8"))
+    evaluation = data["evaluation_basis"]
+    assert evaluation["references"]
+    ids = {item["id"] for item in evaluation["references"]}
+    assert {"ISO19157", "ASPRS2014", "DTU2016", "Tanks2017"} <= ids
+    assert any(row["metric"] == "点云 RMSE（C2C）" for row in evaluation["metric_refs"])
+
+    html = out.read_text(encoding="utf-8")
+    assert "评价依据" in html
+    assert "参考文献" in html
+    assert "ISO19157" in html
+    assert "Tanks and Temples" in html
+
+
+def test_extra_evidence_appears_in_report(tmp_path):
+    result, reference = _make_pair(tmp_path)
+    out = tmp_path / "report.html"
+    res = _invoke(
+        [
+            "audit",
+            "--result", str(result),
+            "--reference", str(reference),
+            "--evidence", "DJI Terra 用户手册 v4.0 (2024)，精度章节",
+            "--evidence", "项目技术设计书 3.2 节",
+            "--out", str(out),
+        ]
+    )
+    assert res.exit_code == 0, res.output
+    data = json.loads((tmp_path / "metrics.json").read_text(encoding="utf-8"))
+    assert data["evaluation_basis"]["extra"] == [
+        "DJI Terra 用户手册 v4.0 (2024)，精度章节",
+        "项目技术设计书 3.2 节",
+    ]
+    html = out.read_text(encoding="utf-8")
+    assert "DJI Terra 用户手册 v4.0 (2024)" in html
+    assert "项目技术设计书 3.2 节" in html

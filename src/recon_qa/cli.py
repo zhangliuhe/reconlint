@@ -67,6 +67,7 @@ def main() -> None:
 @click.option("--max-cell-rmse", default=None, type=float, help="最差格 RMSE 阈值（米），用于发现局部超限")
 @click.option("--standard", default="未指定", show_default=True, help="引用的标准/规范，例如 CH/Z 3003-2010")
 @click.option("--basis", "contract_basis", default="未指定", show_default=True, help="合同/项目依据，例如 合同第 5.2 条")
+@click.option("--evidence", multiple=True, help="补充评价依据，可重复，例如 'DJI Terra 用户手册 v4.0 (2024)'")
 @click.option("--strict", is_flag=True, help="严格模式：需复核也返回失败")
 @click.option("--out", default="report.html", show_default=True, help="HTML 报告路径")
 @click.option("--json-out", default=None, help="指标 JSON 路径，默认与报告同目录")
@@ -90,6 +91,7 @@ def audit(
     max_cell_rmse: float | None,
     standard: str,
     contract_basis: str,
+    evidence: tuple[str, ...],
     strict: bool,
     out: str,
     json_out: str | None,
@@ -151,6 +153,7 @@ def audit(
             standard=standard,
             contract_basis=contract_basis,
             threshold_sources=threshold_sources,
+            extra_evidence=list(evidence),
         )
 
         render_report(
@@ -224,6 +227,22 @@ def gcp(pairs: str, out: str) -> None:
         click.echo(f"结果：{out_path}")
 
     _run_guarded(_work)
+
+
+@main.command()
+@click.option("--json-output", is_flag=True, help="输出 JSON")
+def references(json_output: bool) -> None:
+    """列出内置评价依据（论文 / 标准 / 软件 / 厂商文档）。"""
+    from .references import REFERENCES
+
+    if json_output:
+        click.echo(json.dumps(REFERENCES, ensure_ascii=False, indent=2))
+        return
+
+    click.echo(f"{'ID':<22}{'类型':<10}引用")
+    click.echo("-" * 100)
+    for item in REFERENCES:
+        click.echo(f"{item['id']:<22}{item['type']:<10}{item['citation']}")
 
 
 @main.command()

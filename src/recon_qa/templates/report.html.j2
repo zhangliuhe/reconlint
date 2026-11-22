@@ -37,6 +37,11 @@
   .notes { background: #f9fafb; border-left: 4px solid #3b82f6; padding: 12px 16px; font-size: 14px; }
   .warn-box { background: #fffbeb; border-left: 4px solid #f59e0b; padding: 12px 16px; font-size: 14px; }
   .warn-box ul, .notes ul { margin: 4px 0; padding-left: 20px; }
+  .refs { font-size: 13px; padding-left: 22px; }
+  .refs li { margin-bottom: 8px; }
+  .ref-id { font-weight: 700; color: #1d4ed8; }
+  .ref-type { display: inline-block; background: #eef2ff; color: #3730a3; border-radius: 4px; padding: 0 6px; font-size: 11px; margin: 0 4px; }
+  .refs a { color: #1d4ed8; text-decoration: none; }
   code { background: #f3f4f6; padding: 1px 5px; border-radius: 4px; font-size: 12px; }
   footer { margin-top: 40px; color: #9ca3af; font-size: 12px; border-top: 1px solid #e5e7eb; padding-top: 12px; }
   @media print { body { background: #fff; padding: 0; } .page { box-shadow: none; } }
@@ -79,6 +84,50 @@
       <div class="k">包围盒重叠</div>
       <div class="v">{{ "%.1f"|format(audit.density.get("overlap", 0) * 100) }}%</div>
     </div>
+  </div>
+
+  <h2>评价依据</h2>
+  <p class="hint">{{ audit.evaluation_basis.statement }}</p>
+
+  <h3>指标与方法出处</h3>
+  <table>
+    <thead><tr><th>指标</th><th>方法</th><th>引用</th></tr></thead>
+    <tbody>
+      {% for row in audit.evaluation_basis.metric_refs %}
+      <tr>
+        <td>{{ row.metric }}</td>
+        <td>{{ row.method }}</td>
+        <td>
+          {% for rid in row.refs %}<code>{{ rid }}</code>{% if not loop.last %} {% endif %}{% endfor %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <h3>参考文献</h3>
+  <ol class="refs">
+    {% for r in audit.evaluation_basis.references %}
+    <li>
+      <span class="ref-id">[{{ r.id }}]</span>
+      <span class="ref-type">{{ r.type }}</span>
+      {{ r.citation }}
+      {% if r.url %}<a href="{{ r.url }}" target="_blank" rel="noopener">链接</a>{% endif %}
+      {% if r.note %}<div class="hint">{{ r.note }}</div>{% endif %}
+    </li>
+    {% endfor %}
+  </ol>
+
+  {% if audit.evaluation_basis.extra %}
+  <h3>项目补充依据</h3>
+  <ul>
+    {% for item in audit.evaluation_basis.extra %}<li>{{ item }}</li>{% endfor %}
+  </ul>
+  {% endif %}
+
+  <div class="warn-box">
+    上述引用说明指标的定义与方法学依据，不等同于对某项标准的合规声明；
+    验收限差仍以合同、技术设计书或项目约定为准。
   </div>
 
   <h2>判定依据</h2>

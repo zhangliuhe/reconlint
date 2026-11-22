@@ -42,6 +42,7 @@ class AuditResult:
     metadata: dict[str, Any] = field(default_factory=dict)
     point_counts: dict[str, Any] = field(default_factory=dict)
     basis: dict[str, Any] = field(default_factory=dict)
+    evaluation_basis: dict[str, Any] = field(default_factory=dict)
     warnings: list[str] = field(default_factory=list)
     notes: list[str] = field(default_factory=list)
 
