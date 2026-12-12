@@ -3,7 +3,7 @@
 ## 1. 安装
 
 ```bash
-git clone <your-repo>
+git clone https://gitee.com/zhangliuhe/reconlint.git
 cd reconlint
 uv venv
 # 显式指定 .venv：如果当前激活了 conda 环境，uv 可能装错地方
@@ -24,8 +24,9 @@ pip install -e ".[dev]"
 ## 2. 自检
 
 ```bash
+reconlint doctor
 reconlint demo --out-dir demo_out
-open demo_out/report.html
+open demo_out/report.html        # Windows: start demo_out\report.html
 ```
 
 应当看到一份“合格”的报告：指标表、带容差线的距离分布、数据与密度、输入文件哈希。
@@ -137,6 +138,33 @@ reconlint render \
 ```bash
 pip install -e ".[lpips]"
 reconlint render ... --lpips --max-lpips 0.20
+```
+
+### 分区统计 CSV
+
+```bash
+reconlint audit ... --grid 4 --partitions-csv out/partitions.csv
+```
+
+导出的 CSV 可以直接进 Excel，字段包括每格的 RMSE、P95、完整度、最大未覆盖距离。
+
+### 渲染批量回归
+
+```bash
+reconlint batch-render --manifest render_jobs.json --out batch_render_out
+```
+
+输出 `summary.html`、`summary.csv`、`summary.json` 和逐任务渲染报告。
+
+### 合并几何 + 渲染
+
+```bash
+reconlint combine \
+  --geometry-metrics out/metrics.json \
+  --render-metrics out/render_metrics.json \
+  --geometry-report out/report.html \
+  --render-report out/render_report.html \
+  --out out/project_report.html
 ```
 
 ## 4. 退出码与闸门

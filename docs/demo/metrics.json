@@ -33,6 +33,7 @@
     "overlap": 0.9971036108388562
   },
   "gcp": null,
+  "c2m": null,
   "mesh": null,
   "texture": null,
   "partitions": {
@@ -290,8 +291,8 @@
   ],
   "metadata": {
     "tool": "reconlint",
-    "version": "0.1.0",
-    "generated_at": "2026-11-22T16:56:36",
+    "version": "0.1.1",
+    "generated_at": "2026-12-12T17:12:32",
     "command": "reconlint demo --out-dir <out-dir>",
     "crs": "未指定",
     "units": "m",
@@ -299,7 +300,8 @@
     "min_points": 3,
     "grid": 4,
     "heatmap_axis": "xy",
-    "max_cell_rmse": null
+    "max_cell_rmse": null,
+    "c2m_backend": "auto"
   },
   "point_counts": {
     "result": 5878,
@@ -316,7 +318,7 @@
       "min_completeness": "工程默认",
       "max_cell_rmse": "未启用"
     },
-    "rule": "合格：有效 RMSE ≤ RMSE 阈值 且 完整度 ≥ 完整度下限；不合格：有效 RMSE > 2×RMSE 阈值 或 完整度 < 0.8×完整度下限；其余：需复核。有效 RMSE 取点云、检查点（如有）、最差格（如启用）中的最大值。",
+    "rule": "合格：有效 RMSE ≤ RMSE 阈值 且 完整度 ≥ 完整度下限；不合格：有效 RMSE > 2×RMSE 阈值 或 完整度 < 0.8×完整度下限；其余：需复核。有效 RMSE 取点云、检查点（如有）、C2M（如有）、最差格（如启用）中的最大值。",
     "effective_rmse": 0.0173694187366934,
     "effective_components": {
       "point_cloud_rmse": 0.0173694187366934

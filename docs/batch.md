@@ -88,6 +88,30 @@ batch_out/
 
 **一个任务失败不会中断其他任务**，但总体退出码会反映最严重的那一个。
 
+## 渲染批量
+
+```bash
+reconlint batch-render --manifest render_jobs.json --out batch_render_out
+```
+
+Manifest：
+
+```json
+{
+  "jobs": [
+    {
+      "name": "v1",
+      "rendered": "renders/v1",
+      "reference": "gt",
+      "min_psnr": 30,
+      "min_ssim": 0.90
+    }
+  ]
+}
+```
+
+输出与几何 batch 类似：`summary.html`、`summary.csv`、`summary.json`、逐任务 `render_report.html`。
+
 ## 注意
 
 - 每个任务单独应用阈值，不会互相影响

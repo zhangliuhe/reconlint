@@ -16,6 +16,9 @@ from click.core import ParameterSource
 
 from . import __version__
 from .batch import run_batch
+from .batch_render import run_batch_render
+from .combine import combine as combine_metrics
+from .combine import load_inputs, write_combined_json, write_combined_report
 from .constants import (
     EXIT_ERROR,
     EXIT_USAGE,
@@ -24,6 +27,7 @@ from .constants import (
 )
 from .core import run_audit
 from .errors import ReconLintError
+from .export import write_partitions_csv
 from .io import load_gcp_pairs, save_points
 from .metrics.accuracy import checkpoint_rmse
 from .metrics.texture import texture_stats
@@ -81,6 +85,7 @@ def main() -> None:
 @click.option("--strict", is_flag=True, help="严格模式：需复核也返回失败")
 @click.option("--out", default="report.html", show_default=True, help="HTML 报告路径")
 @click.option("--pdf", default=None, help="可选 PDF 输出路径（需要 [pdf] 依赖）")
+@click.option("--partitions-csv", default=None, help="可选分区统计 CSV 输出路径")
 @click.option("--json-out", default=None, help="指标 JSON 路径，默认与报告同目录")
 @click.option("--title", default="三维重建质量审计", show_default=True)
 @click.pass_context
@@ -108,6 +113,7 @@ def audit(
     strict: bool,
     out: str,
     pdf: str | None,
+    partitions_csv: str | None,
     json_out: str | None,
     title: str,
 ) -> None:
@@ -124,6 +130,8 @@ def audit(
             _die("--grid 必须为 0（关闭）或 >=2", EXIT_USAGE)
         if max_cell_rmse is not None and grid < 2:
             _die("--max-cell-rmse 需要 --grid >= 2", EXIT_USAGE)
+        if partitions_csv is not None and grid < 2:
+            _die("--partitions-csv 需要 --grid >= 2", EXIT_USAGE)
         if max_cell_rmse is not None and (
             not math.isfinite(max_cell_rmse) or max_cell_rmse <= 0
         ):
@@ -193,6 +201,10 @@ def audit(
             encoding="utf-8",
         )
 
+        if partitions_csv and audit_result.partitions:
+            csv_path = write_partitions_csv(audit_result.partitions, partitions_csv)
+            click.echo(f"分区 CSV：{csv_path}")
+
         click.echo(f"结论：{audit_result.verdict}")
         click.echo(
             f"依据：{audit_result.basis['threshold_source']}"
@@ -256,6 +268,19 @@ def gcp(pairs: str, out: str) -> None:
         click.echo(f"结果：{out_path}")
 
     _run_guarded(_work)
+
+
+@main.command()
+@click.option("--json-output", is_flag=True, help="输出 JSON")
+def doctor(json_output: bool) -> None:
+    """检查环境与可选依赖，告诉客户能跑哪些 profile。"""
+    from .doctor import check_environment, format_text
+
+    report = check_environment()
+    if json_output:
+        click.echo(json.dumps(report, ensure_ascii=False, indent=2))
+        return
+    click.echo(format_text(report))
 
 
 @main.command()
@@ -456,6 +481,94 @@ def render(
         click.echo(f"指标：{json_path}")
 
         raise SystemExit(summary_exit_code(summary))
+
+    _run_guarded(_work)
+
+
+@main.command()
+@click.option("--geometry-metrics", default=None, type=click.Path(exists=True), help="几何审计 metrics.json")
+@click.option("--render-metrics", default=None, type=click.Path(exists=True), help="渲染评估 render_metrics.json")
+@click.option("--geometry-report", default=None, type=click.Path(exists=True), help="几何报告 HTML")
+@click.option("--render-report", default=None, type=click.Path(exists=True), help="渲染报告 HTML")
+@click.option("--out", default="combined_report.html", show_default=True, help="总览 HTML 路径")
+@click.option("--json-out", default=None, help="总览 JSON 路径，默认 combined_metrics.json")
+@click.option("--title", default="项目质量评估", show_default=True)
+def combine(
+    geometry_metrics: str | None,
+    render_metrics: str | None,
+    geometry_report: str | None,
+    render_report: str | None,
+    out: str,
+    json_out: str | None,
+    title: str,
+) -> None:
+    """合并几何审计与渲染评估，生成项目级总览。"""
+
+    def _work() -> None:
+        if not geometry_metrics and not render_metrics:
+            _die("至少提供 --geometry-metrics 或 --render-metrics", EXIT_USAGE)
+
+        geometry, rendering = load_inputs(geometry_metrics, render_metrics)
+        out_path = Path(out)
+        data = combine_metrics(
+            geometry_metrics=geometry,
+            rendering_metrics=rendering,
+            geometry_report=geometry_report,
+            render_report=render_report,
+            out_dir=out_path.parent,
+        )
+        write_combined_report(data, out_path, title)
+        json_path = Path(json_out) if json_out else out_path.with_name("combined_metrics.json")
+        write_combined_json(data, json_path)
+
+        click.echo(f"总体结论：{data['overall']}")
+        if data["geometry"]:
+            click.echo(f"几何：{data['geometry']['verdict']}")
+        if data["rendering"]:
+            click.echo(f"渲染：{data['rendering']['verdict']}")
+        click.echo(f"总览：{out_path}")
+        click.echo(f"指标：{json_path}")
+        raise SystemExit(data["exit_code"])
+
+    _run_guarded(_work)
+
+
+@main.command(name="batch-render")
+@click.option("--manifest", required=True, type=click.Path(exists=True), help="JSON 或 CSV 渲染任务清单")
+@click.option("--out", default="batch_render_out", show_default=True, help="汇总输出目录")
+@click.option("--min-psnr", default=30.0, show_default=True, type=float, help="默认 PSNR 下限（dB）")
+@click.option("--min-ssim", default=0.90, show_default=True, type=click.FloatRange(0, 1), help="默认 SSIM 下限")
+@click.option("--max-lpips", default=None, type=float, help="默认 LPIPS 上限")
+@click.option("--lpips", is_flag=True, help="计算 LPIPS（需要 torch + lpips）")
+def batch_render(
+    manifest: str,
+    out: str,
+    min_psnr: float,
+    min_ssim: float,
+    max_lpips: float | None,
+    lpips: bool,
+) -> None:
+    """批量渲染回归，输出汇总与 PSNR/SSIM 趋势。"""
+
+    def _work() -> None:
+        summary, code = run_batch_render(
+            manifest_path=manifest,
+            out_dir=out,
+            defaults={
+                "min_psnr": min_psnr,
+                "min_ssim": min_ssim,
+                "max_lpips": max_lpips,
+                "lpips": lpips,
+            },
+        )
+        counts = summary["counts"]
+        click.echo(f"总体结论：{summary['overall']}")
+        click.echo(
+            f"任务：{counts['total']}（合格 {counts['pass']} / "
+            f"不合格 {counts['fail']} / 错误 {counts['error']}）"
+        )
+        click.echo(f"汇总：{Path(out) / 'summary.html'}")
+        raise SystemExit(code)
 
     _run_guarded(_work)
 

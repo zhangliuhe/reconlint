@@ -1,5 +1,19 @@
 # 更新日志
 
+## [0.1.1] - 2026-12-12
+
+### 新增
+
+- `doctor`：检查依赖与可用 profile（几何 / C2M / 渲染 / LPIPS / LAS / PDF）
+- `combine`：合并几何审计与渲染评估，生成项目级总览
+- `batch-render`：渲染批量回归，输出汇总与 PSNR/SSIM 趋势
+- `audit --partitions-csv`：导出分区统计 CSV
+
+### 改进
+
+- `doctor` 能区分 C2M 的 open3d / trimesh / numpy 兜底
+- 文档补齐批量渲染、合并报告、分区 CSV、环境自检
+
 ## [0.1.0] - 2026-11-22
 
 首个可交付版本。
@@ -9,6 +23,10 @@
 - `audit`：点云精度、完整度、密度、配准、分区统计、网格、GCP、C2M
 - `batch`：批量审计，输出汇总表、CSV、趋势图
 - `render`：3DGS / NeRF 渲染评估，PSNR / SSIM / 可选 LPIPS
+- `batch-render`：渲染批量回归，输出汇总与趋势
+- `combine`：合并几何 + 渲染，生成项目总览
+- `doctor`：检查依赖与可用 profile
+- `--partitions-csv`：导出分区统计 CSV
 - `gcp`：检查点 RMSE，支持表头、拒绝 NaN
 - `texture`：Laplacian 清晰度
 - `references`：内置评价依据库（论文/标准/软件/厂商文档）
@@ -28,4 +46,5 @@
 - C2M 的零依赖兜底只支持小型 OBJ
 - 未内置法定测绘标准限差，需通过参数传入
 
+[0.1.1]: https://gitee.com/zhangliuhe/reconlint/releases/tag/v0.1.1
 [0.1.0]: https://gitee.com/zhangliuhe/reconlint/releases/tag/v0.1.0

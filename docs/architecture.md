@@ -63,6 +63,10 @@ load_points_with_info
 | `metrics/c2m.py` | 点云到网格（C2M） |
 | `metrics/rendering.py` | PSNR / SSIM / LPIPS |
 | `render.py` | 渲染评估流程、配对、报告 |
+| `batch_render.py` | 渲染批量回归、趋势 |
+| `combine.py` | 几何 + 渲染合并总览 |
+| `doctor.py` | 依赖与 profile 自检 |
+| `export.py` | 分区 CSV 导出 |
 | `references.py` | 评价依据库 |
 | `batch.py` | 批量审计、汇总、趋势 |
 | `cli.py` | 命令、参数校验、退出码 |

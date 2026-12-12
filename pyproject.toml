@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "reconlint"
-version = "0.1.0"
+version = "0.1.1"
 description = "无人机三维重建质量审计 CLI：把“看起来还行”变成“可测量的合格”"
 readme = "README.md"
 license = { text = "MIT" }

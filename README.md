@@ -21,6 +21,8 @@
 - [判定依据](#判定依据)
 - [常用参数](#常用参数)
 - [批量与趋势](#批量与趋势)
+- [合并报告](#合并报告)
+- [环境自检](#环境自检)
 - [C2M（点云到网格）](#c2m点云到网格)
 - [渲染评估（3DGS / NeRF）](#渲染评估3dgs--nerf)
 - [安装选项](#安装选项)
@@ -199,6 +201,7 @@ reconlint audit \
 | `--grid` | 分区网格数，`0` 关闭 | `4` |
 | `--heatmap-axis` | 热力图投影轴 `xy/xz/yz` | `xy` |
 | `--pdf` | PDF 输出路径（需 `[pdf]`） | — |
+| `--partitions-csv` | 分区统计 CSV 输出路径 | — |
 | `--max-cell-rmse` | 最差格 RMSE 阈值（米） | 不启用 |
 | `--standard` | 引用的标准/规范 | `未指定` |
 | `--basis` | 合同/项目依据 | `未指定` |
@@ -219,12 +222,43 @@ reconlint audit \
 
 ## 批量与趋势
 
+几何审计：
+
 ```bash
 reconlint batch --manifest jobs.json --out batch_out --grid 4
 ```
 
+渲染评估：
+
+```bash
+reconlint batch-render --manifest render_jobs.json --out batch_render_out
+```
+
 输出 `summary.html`、`summary.csv`、`summary.json` 和逐任务报告。
 适合月度回归、多项目验收、版本对比。详见 [docs/batch.md](docs/batch.md)。
+
+## 合并报告
+
+几何 + 渲染一起交付时，生成一份项目总览：
+
+```bash
+reconlint combine \
+  --geometry-metrics out/metrics.json \
+  --render-metrics out/render_metrics.json \
+  --geometry-report out/report.html \
+  --render-report out/render_report.html \
+  --out project_report.html
+```
+
+总览包含两个 profile 的结论、关键指标和详细报告链接。
+
+## 环境自检
+
+```bash
+reconlint doctor
+```
+
+列出 Python、核心依赖、可选依赖，以及当前能跑哪些 profile（几何 / C2M / 渲染 / LPIPS / LAS / PDF）。
 
 ## 检查点
 
@@ -323,7 +357,10 @@ QA 指标不需要 GPU。PDF 依赖较大，未放进镜像；需要时在容器
 |---|---|
 | `reconlint audit` | 完整审计，出 HTML + JSON |
 | `reconlint render` | 渲染评估：PSNR / SSIM / LPIPS |
-| `reconlint batch` | 批量审计，出汇总表 + 趋势图 |
+| `reconlint batch` | 几何批量审计，出汇总表 + 趋势图 |
+| `reconlint batch-render` | 渲染批量回归，出汇总表 + 趋势图 |
+| `reconlint combine` | 合并几何 + 渲染，生成项目总览 |
+| `reconlint doctor` | 检查依赖与可用 profile |
 | `reconlint gcp` | 检查点 RMSE |
 | `reconlint texture` | 纹理清晰度 |
 | `reconlint demo` | 合成数据自检 |

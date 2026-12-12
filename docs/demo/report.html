@@ -52,8 +52,8 @@
   <header>
     <h1>合成数据演示</h1>
     <div class="meta">
-      ReconLint 审计报告 · 生成时间 2026-11-22T16:56:36 ·
-      工具版本 reconlint 0.1.0
+      ReconLint 审计报告 · 生成时间 2026-12-12T17:12:32 ·
+      工具版本 reconlint 0.1.1
     </div>
   </header>
 
@@ -70,6 +70,7 @@
       <div class="k">完整度（下限 95.0%）</div>
       <div class="v">97.97%</div>
     </div>
+    
     
     <div class="card">
       <div class="k">包围盒重叠</div>
@@ -199,7 +200,7 @@
   <h2>判定依据</h2>
   <table>
     <tbody>
-      <tr><td>判定规则</td><td>合格：有效 RMSE ≤ RMSE 阈值 且 完整度 ≥ 完整度下限；不合格：有效 RMSE &gt; 2×RMSE 阈值 或 完整度 &lt; 0.8×完整度下限；其余：需复核。有效 RMSE 取点云、检查点（如有）、最差格（如启用）中的最大值。</td></tr>
+      <tr><td>判定规则</td><td>合格：有效 RMSE ≤ RMSE 阈值 且 完整度 ≥ 完整度下限；不合格：有效 RMSE &gt; 2×RMSE 阈值 或 完整度 &lt; 0.8×完整度下限；其余：需复核。有效 RMSE 取点云、检查点（如有）、C2M（如有）、最差格（如启用）中的最大值。</td></tr>
       <tr><td>依据类型</td><td><strong>工程默认</strong></td></tr>
       <tr><td>标准 / 规范</td><td>未指定</td></tr>
       <tr><td>合同 / 项目依据</td><td>未指定</td></tr>
@@ -476,6 +477,8 @@
       
     </tbody>
   </table>
+
+  
 
   
 
